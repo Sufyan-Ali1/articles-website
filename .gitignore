@@ -44,3 +44,6 @@ next-env.d.ts
 /playwright-report/
 /test-results/
 /.netlify/
+/.open-next/
+/.wrangler/
+.dev.vars*

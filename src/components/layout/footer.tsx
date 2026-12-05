@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, Mail, Search } from "lucide-react";
 import { getClassifications } from "@/lib/api/client";
@@ -48,8 +47,6 @@ async function FooterTopics() {
   );
 }
 async function CopyrightYear() {
-  "use cache";
-  cacheLife("days");
   return new Date().getUTCFullYear();
 }
 export function Footer() {

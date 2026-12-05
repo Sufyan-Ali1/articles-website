@@ -1,12 +1,12 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+vi.mock("next/cache", () => ({ unstable_cache: vi.fn((load) => load) }));
 import {
   ApiError,
   collectPages,
   getArticles,
   getArticle,
 } from "@/lib/api/client";
-import { cacheLife, cacheTag } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { ArticleSummarySchema, RequestCreateSchema } from "@/lib/api/schemas";
 beforeEach(() => {
   vi.stubEnv("API_BASE_URL", "https://api.test");
@@ -17,6 +17,54 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("public API boundary", () => {
+  it("retains the original failure privately and logs no secret values", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cause = new TypeError(
+      "private credentials and URL must not be logged",
+    );
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(cause));
+    try {
+      await expect(getArticles()).rejects.toMatchObject({
+        code: "unavailable",
+        cause,
+      });
+      expect(log).toHaveBeenCalledWith(
+        "publication_api_failure",
+        expect.objectContaining({ stage: "fetch", kind: "TypeError" }),
+      );
+      expect(JSON.stringify(log.mock.calls)).not.toContain(cause.message);
+      expect(JSON.stringify(log.mock.calls)).not.toContain(process.env.API_KEY);
+    } finally {
+      log.mockRestore();
+    }
+  });
+  it("distinguishes missing credentials from JSON decoding failures", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      vi.stubEnv("API_KEY", "");
+      await expect(getArticles()).rejects.toMatchObject({
+        code: "unavailable",
+      });
+      expect(log).toHaveBeenLastCalledWith(
+        "publication_api_failure",
+        expect.objectContaining({ stage: "credentials" }),
+      );
+      vi.stubEnv("API_KEY", "test-only-api-key-over-32-characters-long");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(new Response("not JSON")),
+      );
+      await expect(getArticles()).rejects.toMatchObject({
+        code: "unavailable",
+      });
+      expect(log).toHaveBeenLastCalledWith(
+        "publication_api_failure",
+        expect.objectContaining({ stage: "body_decode", kind: "SyntaxError" }),
+      );
+    } finally {
+      log.mockRestore();
+    }
+  });
   it("encodes filters without introducing an unsupported status query", async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response(
@@ -72,7 +120,7 @@ describe("public API boundary", () => {
     vi.stubEnv("API_BASE_URL", "");
     await expect(getArticles()).rejects.toBeInstanceOf(ApiError);
   });
-  it("tags public article misses for invalidation and rejects path traversal", async () => {
+  it("does not persist article misses and rejects path traversal and rejects path traversal", async () => {
     const fetch = vi
       .fn()
       .mockResolvedValue(new Response("{}", { status: 404 }));
@@ -80,14 +128,13 @@ describe("public API boundary", () => {
     await expect(getArticle("valid-slug")).rejects.toMatchObject({
       status: 404,
     });
-    // The validated result is cached by use-cache; the raw HTTP response is not.
+    // Only successful validated values can be cached; HTTP stays uncached.
     expect(fetch.mock.calls[0][1]).toMatchObject({ cache: "no-store" });
-    expect(cacheTag).toHaveBeenCalledWith("articles", "article:valid-slug");
-    expect(cacheLife).toHaveBeenCalledWith({
-      stale: 300,
-      revalidate: 60,
-      expire: 300,
-    });
+    expect(unstable_cache).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.arrayContaining(["article", "valid-slug"]),
+      { revalidate: 60, tags: ["articles", "article:valid-slug"] },
+    );
     fetch.mockClear();
     await expect(getArticle("../admin")).rejects.toMatchObject({ status: 404 });
     expect(fetch).not.toHaveBeenCalled();

@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "test-results/**",
     ".netlify/**",
+    ".open-next/**",
+    ".wrangler/**",
   ]),
 ]);
 

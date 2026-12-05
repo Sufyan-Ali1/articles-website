@@ -7,6 +7,7 @@ import {
   getSitemapArticles,
 } from "@/lib/api/client";
 import { isIndexable, site } from "@/lib/config";
+import { mapConcurrent } from "@/lib/utils/map-concurrent";
 
 const staticPaths = [
   "/",
@@ -33,10 +34,7 @@ function lastModified(value: string, fallback?: string | null) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Netlify's use-cache handler reads Date.now() on a warm lookup. During
-  // static metadata-route regeneration Next treats that as dynamic server
-  // usage and returns 500. Keep only this XML route request-time until the
-  // adapter fixes its clock access; public data caches and HTML ISR stay intact.
+  // Generate XML per request from the same invalidatable public data as HTML.
   await connection();
   const localDevelopment =
     process.env.NODE_ENV === "development" && !process.env.CONTEXT;
@@ -63,13 +61,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Use actual archive totals: parent-category inclusion differs by backend.
   // Fail on upstream errors instead of treating an unavailable archive as empty.
   const populated = new Set(
-    await Promise.all(
-      categories
-        .filter((c) => c.is_active && validSlug(c.slug, 180))
-        .map(async (c) => {
-          const result = await getArticles({ category: c.slug, page_size: 1 });
-          return result.meta.total > 0 ? c.id : null;
-        }),
+    await mapConcurrent(
+      categories.filter((c) => c.is_active && validSlug(c.slug, 180)),
+      3,
+      async (c) => {
+        const result = await getArticles({ category: c.slug, page_size: 1 });
+        return result.meta.total > 0 ? c.id : null;
+      },
     ),
   );
   const items: MetadataRoute.Sitemap = [

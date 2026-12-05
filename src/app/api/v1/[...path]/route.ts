@@ -1,4 +1,4 @@
-import { isIP } from "node:net";
+import { trustedVisitorIp } from "@/lib/security/visitor-ip";
 import { NextRequest, NextResponse } from "next/server";
 import { backendHeaders } from "@/lib/api/backend-auth";
 import { configuredApiUrl } from "@/lib/security/urls";
@@ -49,14 +49,9 @@ export async function POST(
     };
     // Only trust platform-owned IP headers on that platform. Never forward a
     // browser-provided X-Visitor-IP, X-API-Key, Authorization, or Cookie.
-    const candidate =
-      process.env.VERCEL === "1"
-        ? request.headers.get("x-vercel-forwarded-for")
-        : process.env.NETLIFY === "true"
-          ? request.headers.get("x-nf-client-connection-ip")
-          : null;
-    if (candidate && isIP(candidate.trim()))
-      Object.assign(upstreamHeaders, { "X-Visitor-IP": candidate.trim() });
+    const candidate = trustedVisitorIp(request.headers);
+    if (candidate)
+      Object.assign(upstreamHeaders, { "X-Visitor-IP": candidate });
     const response = await fetch(`${api}/api/v1/${path[0]}`, {
       method: "POST",
       headers: upstreamHeaders,

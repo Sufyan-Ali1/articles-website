@@ -4,10 +4,11 @@ import { configuredApiUrl } from "@/lib/security/urls";
 import { readBoundedJson } from "@/lib/security/read-json";
 import { MetaSchema, ClassificationResponseSchema } from "@/lib/api/schemas";
 import { parseFilters, type SearchParams } from "@/lib/utils/filters";
+import { reportApiFailure } from "@/lib/api/diagnostics";
 
 function missing(request: NextRequest) {
   // Rewrite to an unmatched route to reuse the normal recovery UI. The status
-  // is decided before PPR/Suspense can commit a 200 response.
+  // is decided before a Suspense boundary can commit a 200 response.
   const response = NextResponse.rewrite(
     new URL("/__missing-content", request.url),
     { status: 404 },
@@ -29,6 +30,7 @@ async function inspect(path: string) {
 }
 
 export async function proxy(request: NextRequest) {
+  const startedAt = Date.now();
   if (!["GET", "HEAD"].includes(request.method)) return NextResponse.next();
   const match = /^\/(articles|category)\/([^/]+)$/.exec(
     request.nextUrl.pathname,
@@ -94,7 +96,8 @@ export async function proxy(request: NextRequest) {
         }
       }
     }
-  } catch {
+  } catch (error) {
+    reportApiFailure("content-status", "proxy", startedAt, error);
     // A timeout/configuration/upstream failure does not prove content is missing.
     // Let the route's normal error/recovery handling resolve it.
   }

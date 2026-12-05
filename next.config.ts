@@ -5,6 +5,12 @@ import { articleImagePattern, exactImageHosts } from "./src/lib/security/urls";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
+    ...(process.env.DEPLOYMENT_PLATFORM === "cloudflare"
+      ? {
+          loader: "custom" as const,
+          loaderFile: "./src/lib/cloudflare-image-loader.ts",
+        }
+      : {}),
     formats: ["image/webp"],
     maximumRedirects: 0,
     dangerouslyAllowLocalIP: false,
@@ -31,7 +37,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  cacheComponents: true,
   async redirects() {
     return [
       {
@@ -46,7 +51,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  partialPrefetching: true,
 };
 
 export default nextConfig;

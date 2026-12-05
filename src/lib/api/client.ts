@@ -2,7 +2,8 @@ import { isPublishedArticle } from "@/lib/utils/article-publication";
 import { backendHeaders } from "./backend-auth";
 import "server-only";
 import { cache } from "react";
-import { cacheLife, cacheTag } from "next/cache";
+import { publicData } from "./public-cache";
+import { reportApiFailure } from "./diagnostics";
 import { z } from "zod";
 import { articleSlugTag } from "./revalidation";
 import { configuredApiUrl } from "@/lib/security/urls";
@@ -29,8 +30,9 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public requestId?: string,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = "ApiError";
   }
 }
@@ -52,13 +54,22 @@ export function apiOrigin() {
   return url;
 }
 async function request<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+  const startedAt = Date.now();
+  let stage = "configuration";
+  let status: number | undefined;
   try {
-    const response = await fetch(`${apiOrigin()}/api/v1/${path}`, {
+    const origin = apiOrigin();
+    stage = "credentials";
+    const headers = backendHeaders();
+    stage = "fetch";
+    const response = await fetch(`${origin}/api/v1/${path}`, {
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(15000),
-      headers: backendHeaders(),
+      headers,
     });
+    status = response.status;
+    stage = "upstream_status";
     if (!response.ok) {
       const parsed = ErrorResponseSchema.safeParse(
         await readBoundedJson(response).catch(() => null),
@@ -73,7 +84,10 @@ async function request<T>(path: string, schema: z.ZodType<T>): Promise<T> {
           (parsed.success ? parsed.data.error.request_id : undefined),
       );
     }
-    const result = schema.safeParse(await readBoundedJson(response));
+    stage = "body_decode";
+    const body = await readBoundedJson(response);
+    stage = "schema";
+    const result = schema.safeParse(body);
     if (!result.success)
       throw new ApiError(
         502,
@@ -82,11 +96,15 @@ async function request<T>(path: string, schema: z.ZodType<T>): Promise<T> {
       );
     return result.data;
   } catch (error) {
+    if (!(error instanceof ApiError && error.status === 404))
+      reportApiFailure(path, stage, startedAt, error, status);
     if (error instanceof ApiError) throw error;
     throw new ApiError(
       503,
       "unavailable",
       "The publication is temporarily unavailable. Please try again shortly.",
+      undefined,
+      { cause: error },
     );
   }
 }
@@ -94,6 +112,7 @@ function query(filters: object) {
   return new URLSearchParams(
     Object.entries(filters)
       .filter(([, v]) => v !== undefined && v !== "")
+      .sort(([a], [b]) => a.localeCompare(b))
       .map(([k, v]) => [k, String(v)]),
   ).toString();
 }
@@ -110,30 +129,28 @@ async function fetchArticles(filters: ArticleFilters = {}) {
   );
 }
 export async function getArticles(filters: ArticleFilters = {}) {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 60, expire: 300 });
-  cacheTag("articles");
-  return fetchArticles(filters);
+  const normalized = { ...filters };
+  delete normalized.topics;
+  return publicData(["articles", query(normalized)], ["articles"], () =>
+    fetchArticles(normalized),
+  );
 }
 export const searchArticles = fetchArticles;
-// Cache only public, validated article data. Never read visitor credentials here.
-// Known misses are data because use-cache does not preserve Error prototypes.
+// Missing/unpublished articles throw inside the cache and are never persisted.
 async function getCachedArticle(slug: string) {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 60, expire: 300 });
-  cacheTag("articles", articleSlugTag(slug));
-  try {
-    const result = await request(
-      `articles/${encodeURIComponent(slug)}`,
-      z.object({ data: ArticleResponseSchema }),
-    );
-    if (!isPublishedArticle(result.data)) return null;
-    cacheTag(`article:${result.data.id}`);
-    return result.data;
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
+  return publicData(
+    ["article", slug],
+    ["articles", articleSlugTag(slug)],
+    async () => {
+      const result = await request(
+        `articles/${encodeURIComponent(slug)}`,
+        z.object({ data: ArticleResponseSchema }),
+      );
+      if (!isPublishedArticle(result.data))
+        throw new ApiError(404, "not_found", "Article not found.");
+      return result.data;
+    },
+  );
 }
 // Deduplicate metadata and page reads within a render, including known misses.
 export const getArticle = cache(async (slug: string) => {
@@ -144,27 +161,21 @@ export const getArticle = cache(async (slug: string) => {
   return article;
 });
 async function getCachedClassification(collection: Collection, slug: string) {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 60, expire: 300 });
-  cacheTag(collection);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 180)
-    return null;
-  const schema =
-    collection === "categories"
-      ? CategoryResponseSchema
-      : ClassificationResponseSchema;
-  try {
+    throw new ApiError(404, "not_found", "Page not found.");
+  return publicData([collection, slug], [collection], async () => {
+    const schema =
+      collection === "categories"
+        ? CategoryResponseSchema
+        : ClassificationResponseSchema;
     const result = await request(
       `${collection}/${encodeURIComponent(slug)}`,
       z.object({ data: schema }),
     );
-    return result.data.is_active ? result.data : null;
-  } catch (error) {
-    // Cache boundaries serialize errors and do not preserve custom Error prototypes.
-    // Represent a known 404 as data, then raise the routing error outside the cache.
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
+    if (!result.data.is_active)
+      throw new ApiError(404, "not_found", "Page not found.");
+    return result.data;
+  });
 }
 export async function getClassification(collection: Collection, slug: string) {
   const result = await getCachedClassification(collection, slug);
@@ -180,17 +191,16 @@ export async function getClassifications(
 export async function getClassifications(
   collection: Collection,
 ): Promise<(CategoryResponse | ClassificationResponse)[]> {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 60, expire: 300 });
-  cacheTag(collection);
   const schema =
     collection === "categories"
       ? CategoryResponseSchema
       : ClassificationResponseSchema;
-  return collectPages(async (page) =>
-    request(
-      `${collection}?${query({ page, page_size: 100, sort: "name" })}`,
-      z.object({ data: z.array(schema).max(100), meta: MetaSchema }),
+  return publicData(["classifications", collection], [collection], () =>
+    collectPages(async (page) =>
+      request(
+        `${collection}?${query({ page, page_size: 100, sort: "name" })}`,
+        z.object({ data: z.array(schema).max(100), meta: MetaSchema }),
+      ),
     ),
   );
 }
@@ -235,8 +245,7 @@ export async function collectPages<T>(
   return items;
 }
 export async function getSitemapArticles() {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 60, expire: 300 });
-  cacheTag("articles");
-  return collectPages((page) => fetchArticles({ page, page_size: 100 }));
+  return publicData(["sitemap-articles"], ["articles"], () =>
+    collectPages((page) => fetchArticles({ page, page_size: 100 })),
+  );
 }

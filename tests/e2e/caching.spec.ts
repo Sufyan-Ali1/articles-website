@@ -10,7 +10,7 @@ const event = {
   tags: ["articles", `article:${slug}`],
 };
 
-test("public HTML is complete and cacheable, including a slug absent from the build", async ({
+test("public SSR HTML is complete and uncached, including an arbitrary published slug", async ({
   request,
 }) => {
   for (const path of [
@@ -24,12 +24,7 @@ test("public HTML is complete and cacheable, including a slug absent from the bu
     for (let attempt = 0; attempt < 2; attempt++) {
       const response = await request.get(path);
       expect(response.status(), path).toBe(200);
-      expect(response.headers()["cache-control"], path).toContain(
-        "s-maxage=60",
-      );
-      expect(response.headers()["cache-control"], path).not.toMatch(
-        /private|no-store/,
-      );
+      expect(response.headers()["cache-control"], path).toContain("no-store");
       expect(response.headers()["x-nextjs-postponed"], path).toBeUndefined();
       expect(response.headers()["set-cookie"], path).toBeUndefined();
       const html = await response.text();
@@ -119,7 +114,7 @@ test("an edit invalidates article HTML and metadata together", async ({
     const html = await (await request.get(`/articles/${slug}`)).text();
     expect(html).toContain(`${title} — An Ask &amp; Explore perspective`);
     expect(html).toContain(
-      'href="https://ask-explore.test/articles/electric-car-question"',
+      `href="${process.env.WORKERS_TEST === "1" ? "https://askandexplore.com" : "https://ask-explore.test"}/articles/electric-car-question"`,
     );
   } finally {
     await control(null);

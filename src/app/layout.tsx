@@ -1,5 +1,6 @@
 import { FormsApiProvider } from "@/components/shared/forms-api-provider";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { TrafficTracker } from "@/components/analytics/traffic-tracker";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
@@ -37,11 +38,13 @@ export const metadata: Metadata = {
   applicationName: site.name,
   robots: { index: isIndexable, follow: true },
 };
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // HTML is rendered per request; only validated public data is persisted.
+  await connection();
   return (
     <html
       lang="en"
