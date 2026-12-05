@@ -1,10 +1,14 @@
 import { test, expect } from "@playwright/test";
 
-test("Open Graph image renders in the deployed runtime", async ({ request }) => {
+test("Open Graph image renders in the deployed runtime", async ({
+  request,
+}) => {
   const response = await request.get("/opengraph-image");
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("image/png");
-  expect((await response.body()).subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  expect((await response.body()).subarray(0, 8).toString("hex")).toBe(
+    "89504e470d0a1a0a",
+  );
 });
 
 test("concurrent cold and warm SSR responses include article content and metadata", async ({

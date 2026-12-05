@@ -1,14 +1,9 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import { brandMarkDataUrl } from "@/lib/brand-mark";
 export const alt = "Ask & Explore — Discover more. Learn every day.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export default async function OpenGraphImage() {
-  const mark = await readFile(
-    path.join(process.cwd(), "public/images/brand/ae-mark.svg"),
-  );
-  const markUrl = `data:image/svg+xml;base64,${mark.toString("base64")}`;
   return new ImageResponse(
     <div
       style={{
@@ -33,7 +28,7 @@ export default async function OpenGraphImage() {
         }}
       >
         {/* ImageResponse renders plain image elements rather than next/image. */}
-        <img src={markUrl} width={90} height={49} alt="" />
+        <img src={brandMarkDataUrl} width={90} height={49} alt="" />
         <span style={{ display: "flex", gap: 8 }}>
           Ask &amp; <span style={{ color: "#008be9" }}>Explore</span>
         </span>
@@ -64,7 +59,7 @@ export default async function OpenGraphImage() {
           opacity: 0.1,
         }}
       >
-        <img src={markUrl} width={330} height={178} alt="" />
+        <img src={brandMarkDataUrl} width={330} height={178} alt="" />
       </div>
     </div>,
     size,

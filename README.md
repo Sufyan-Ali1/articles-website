@@ -65,7 +65,7 @@ Filters are `search`, `category`, `tag`, `article_type`, `sort` and `page`. Ther
 
 The search page also accepts `topics` as comma-separated topic keys (or repeated parameters): `technology`, `automotive`, `buying-guides`, `lifestyle`, `digital-safety`, and `travel`. Selections match any selected topic; `topics=all` removes the topic restriction. Buying Guides matches its category or article type. The website applies this filter before pagination using the API's existing collection limits; `topics` is not sent to the backend API. Search text, sort order, and other filters remain in effect.
 
-Forms send requests through the website's `/api/v1/...` gateway. It allows only the three submission routes, checks the request origin, limits body size and removes browser credentials. It forwards trusted visitor-IP headers from Netlify or Vercel only. Other hosts share backend connection-IP limits until configured.
+Forms send requests through the website's `/api/v1/...` gateway. It allows only the three submission routes, checks the request origin, limits body size and removes browser credentials. It forwards only the configured platform's trusted visitor-IP header (Cloudflare, Netlify or Vercel).
 
 A form shows success only after the expected HTTP 202 response. Errors keep the entered text. HTTP 429 starts a retry countdown. Contact and topic forms also have a honeypot and a browser maths check. The maths check can be bypassed; backend validation and rate limits are still needed.
 
@@ -79,7 +79,7 @@ Forms use FastAPI, not Netlify Forms. There is no `CONTACT_FORM_ENABLED` setting
 - The sitemap contains standard pages, published articles and nonempty active categories. It excludes tags, empty categories, searches, filters and private routes.
 - Invalid archive pages and confirmed missing articles/categories receive 404 checks before streaming. Temporary backend errors must not be treated as deleted content.
 - Approved images use responsive WebP sizes. Hero space is reserved; body images load lazily. Editorial image frames show the complete 16:9 image. Body images keep their own shape.
-- Article detail is read fresh for each server request. Lists, categories and sitemap data refresh after 60 seconds and expire after 120 seconds. Search is uncached.
+- Public HTML is rendered per request. Validated article, list, classification and sitemap data use the persistent data cache: fresh for 60 seconds, stale during refresh up to 300 seconds, then a blocking upstream read or an error. Missing articles and errors are not cached. Search is uncached.
 - Publish/update/unpublish webhooks clear affected caches and current/old article paths. Already open browser pages do not automatically remove withdrawn content. The backend has no durable webhook retry queue.
 
 Configure the backend webhook with `NEXTJS_REVALIDATION_ENABLED=true`, `NEXTJS_REVALIDATION_URL=https://askandexplore.com/api/revalidate` and the matching secret. It sends a bearer-authenticated JSON event with `event`, `entity_id`, optional `article_id`, `slugs` and `tags`.
@@ -99,6 +99,46 @@ To rebuild brand icons, run `node scripts/generate-brand-assets.mjs`. An optiona
 5. Check public contact and policy text against the real business practices. Preview deployments must stay `noindex`.
 
 **Netlify default 404 after a successful build:** check the deploy log for the Next.js adapter and server functions. Remove `NETLIFY_NEXT_PLUGIN_SKIP` if set, enable the runtime, clear the build cache and redeploy. Uploading `.next` without the adapter is not enough.
+
+## Deploy on Cloudflare Workers
+
+In Cloudflare's repository build settings use:
+
+- **Build command:** `npm run cf:build`
+- **Deploy command:** `npx wrangler deploy`
+- **Root directory:** the directory containing this `package.json`.
+
+`npm run build` is the Netlify/Node build. It does not create the compiled
+OpenNext configuration or `.open-next/worker.js`. Using it for Cloudflare causes
+“Could not find compiled Open Next config”. Do not commit generated `.open-next`
+output; build it in the same job that deploys it.
+
+Before remote deployment, replace the placeholder D1 ID and confirm the Worker
+name, self-reference service and R2 bucket in `wrangler.jsonc`. These resources
+have not been provisioned by this migration. R2 has a free allowance but can
+incur charges: approve resources/billing before creating them. No Cloudflare
+Images service or Durable Object queue is required by this SSR/data-cache setup.
+Publication-owned responsive images reuse the existing Cloudinary provider;
+other images are delivered directly on Cloudflare. Netlify optimization is unchanged.
+
+Set `API_BASE_URL`, `API_USER`, `API_KEY`, `NEXTJS_REVALIDATION_SECRET`, and optional
+`ANALYTICS_INGEST_SECRET` securely for both the build where needed and Worker runtime.
+Never put secrets in Wrangler `vars`. Keep the `fetch_redirect_error` flag:
+the application deliberately rejects upstream redirects to protect credentials.
+
+The checked-in deployment defaults to **preview/noindex**. For the final production
+release, set `DEPLOYMENT_ENV=production` in both build settings and Worker vars,
+retain the existing canonical `SITE_URL`, and use isolated production cache resources.
+Do not migrate DNS until deployed-Worker SEO, publishing and security tests pass.
+
+Run `npm run test:workers` for isolated local workerd integration tests. It uses
+only test credentials and local R2/D1. The suite includes a real 60-second refresh
+test, so it intentionally takes more than one minute. Local emulation does not
+establish free-plan CPU suitability or production readiness. Check current
+[Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
+including 10 ms CPU, 128 MB memory, 50 subrequests and 100,000 requests/day on Free.
+Keep Netlify live until the actual deployed Worker passes verification; rollback
+by restoring its domain route and verifying the publishing webhook destination.
 
 ## Checks
 

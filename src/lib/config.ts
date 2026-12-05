@@ -35,6 +35,9 @@ export const formsApiUrl =
     ? "/"
     : "";
 
-if (deploymentEnvironment() === "production" && site.url !== publication.origin) {
+if (
+  deploymentEnvironment() === "production" &&
+  site.url !== publication.origin
+) {
   throw new Error("Production SITE_URL must match publication.origin");
 }
