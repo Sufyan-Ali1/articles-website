@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { isIndexable, site } from "@/lib/config";
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  // Evaluate deployment policy at request time, as sitemap.ts does.
+  await connection();
   return {
     rules: {
       userAgent: "*",
