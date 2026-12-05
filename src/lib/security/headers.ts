@@ -21,7 +21,7 @@ export function securityHeaders({
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https:${apiOrigin.startsWith("http:") ? ` ${apiOrigin}` : ""}`,
     "font-src 'self'",
-    `connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net${production ? "" : " ws: wss:"}`,
+    `connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://ep1.adtrafficquality.google/getconfig/sodar${production ? "" : " ws: wss:"}`,
     "object-src 'none'",
     "base-uri 'self'",
     "frame-src https://*.googlesyndication.com https://*.doubleclick.net https://www.google.com",
