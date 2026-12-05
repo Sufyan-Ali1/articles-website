@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ask-explore-preview",
+  "name": "articles-website",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-05",
   "compatibility_flags": [
@@ -10,7 +10,7 @@
   ],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [
-    { "binding": "WORKER_SELF_REFERENCE", "service": "ask-explore-preview" },
+    { "binding": "WORKER_SELF_REFERENCE", "service": "articles-website" },
   ],
   "vars": {
     "DEPLOYMENT_PLATFORM": "cloudflare",
@@ -27,7 +27,6 @@
     {
       "binding": "NEXT_TAG_CACHE_D1",
       "database_name": "ask-explore-preview-tags",
-      // Replace only after resource/cost approval. Local emulation needs no account.
       "database_id": "8db1612f-f9fb-4378-8a7c-fa30150d1e46",
     },
   ],
