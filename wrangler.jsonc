@@ -14,7 +14,7 @@
   ],
   "vars": {
     "DEPLOYMENT_PLATFORM": "cloudflare",
-    "DEPLOYMENT_ENV": "preview",
+    "DEPLOYMENT_ENV": "production",
     "SITE_URL": "https://askandexplore.com",
   },
   "r2_buckets": [
