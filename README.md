@@ -44,8 +44,21 @@ Set these on the website server. Keep secrets out of `NEXT_PUBLIC_*`, browser co
 | `ANALYTICS_INGEST_SECRET`    | Match the backend traffic secret, at least 32 characters. Leave empty to disable tracking. |
 | `IMAGE_REMOTE_HOSTS`         | Optional extra exact HTTPS image hostnames, separated by commas.                           |
 | `CONTACT_EMAIL`              | Optional real public email address. Leave empty to hide it.                                |
+| `CLARITY_PROJECT_ID`         | Optional public project ID `zpqb2bo6f9`. Empty disables Clarity. Read at runtime on the server. |
 
 The built-in image rule allows the publication's Cloudinary account at `res.cloudinary.com/k4ncios2/image/upload/`. Other optimized image hosts must be approved explicitly.
+
+### Microsoft Clarity
+
+Clarity requires `NODE_ENV=production`, `SITE_URL=https://askandexplore.com`, and an explicitly production deployment: Cloudflare `DEPLOYMENT_PLATFORM=cloudflare` with `DEPLOYMENT_ENV=production`, or Netlify `CONTEXT=production`. Set the ID in Worker vars (already included in `wrangler.jsonc`) or Netlify environment settings. Cloudflare build settings should use the same deployment identity as Worker vars. Preview is the default for Cloudflare builds. No browser environment variables, backend calls, dependencies, or database changes are needed.
+
+The browser additionally requires the exact HTTPS origin `https://askandexplore.com`. Localhost, preview hosts, `workers.dev`, subdomains (including the admin portal), and path segments named `admin`, `admin-portal`, or `portal` are excluded. URLs containing a query string or fragment are excluded because DOM masking does not mask URLs. Do not put personal information in public URL paths or HTML attributes. Navigation into an excluded URL stops the recorder before `pushState`/`replaceState`; back/forward and fragment changes also stop it. It stays off for that document after stopping. Ordinary public client navigation reuses one script and Clarity's built-in SPA tracking.
+
+There was no existing consent manager. The Clarity-specific banner stores a versioned decision in `ae-clarity-consent-v1` in browser local storage for 180 days. No Clarity tag or cookieless tracking loads before explicit acceptance; denied, missing, expired, malformed, unavailable storage, Do Not Track, and Global Privacy Control all keep it off. Choices sync across tabs. Readers can change their decision with the persistent **Clarity privacy settings** button. Withdrawal sends Consent V2 denial, stops the recorder, removes first-party Clarity cookies, and reloads to unload the third-party code. Re-enabling after stopping also uses a fresh document. Microsoft advertising storage is always denied. This control applies to Clarity; existing Google Analytics, advertising, and first-party traffic measurement retain their separate behavior.
+
+The root body uses `data-clarity-mask="true"`, covering page text, forms, validation messages, and dynamically rendered content. No custom identity, email, form payload, or search event is sent to Clarity. In the Clarity dashboard for `zpqb2bo6f9`, enable **Consent Mode** for all visitors and choose **Strict** under **Settings → Masking** as defense in depth. Dashboard settings cannot be applied from this repository. Verify production with a fresh browser: decline should cause no Clarity network requests; accept should load one tag and report `analytics_Storage: granted`, `ad_Storage: denied`; withdrawal should unload tracking. Check recordings for masked content.
+
+References: [Microsoft Consent V2](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-consent-api-v2), [masking](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-masking), and [CSP](https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-csp).
 
 ## Backend and forms
 

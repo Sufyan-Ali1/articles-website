@@ -2,6 +2,7 @@ import { FormsApiProvider } from "@/components/shared/forms-api-provider";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { TrafficTracker } from "@/components/analytics/traffic-tracker";
+import { ClarityConsent } from "@/components/analytics/clarity-consent";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
@@ -9,7 +10,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
-import { site, isIndexable, formsApiUrl } from "@/lib/config";
+import { site, isIndexable, formsApiUrl, clarityProjectId } from "@/lib/config";
 import "./globals.css";
 const newsreader = localFont({
   src: [
@@ -60,7 +61,7 @@ export default async function RootLayout({
         />
       </head>
       {/* Browser extensions can add attributes to these root elements before hydration. */}
-      <body suppressHydrationWarning>
+      <body suppressHydrationWarning data-clarity-mask="true">
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-RPSXX10VMF"
           strategy="afterInteractive"
@@ -73,15 +74,9 @@ export default async function RootLayout({
             gtag('config', 'G-RPSXX10VMF');
           `}
         </Script>
-        <Script id="microsoft-clarity" strategy="afterInteractive">
-          {`
-            (function(c,l,a,r,i,t,y){
-                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-            })(window, document, "clarity", "script", "zpqb2bo6f9");
-          `}
-        </Script>
+        <Suspense fallback={null}>
+          <ClarityConsent projectId={clarityProjectId} />
+        </Suspense>
         <FormsApiProvider apiUrl={formsApiUrl}>
           <a href="#main-content" className="skip-link">
             Skip to content

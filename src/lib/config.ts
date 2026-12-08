@@ -1,4 +1,5 @@
 import publication from "./publication.json";
+import { productionClarityProjectId } from "./analytics/clarity-config";
 import { backendCredentialsReady } from "@/lib/api/backend-auth";
 import "server-only";
 import { deploymentEnvironment } from "./platform";
@@ -34,6 +35,13 @@ export const formsApiUrl =
   configuredApiUrl(process.env.API_BASE_URL) && backendCredentialsReady()
     ? "/"
     : "";
+
+export const clarityProjectId = productionClarityProjectId({
+  production: process.env.NODE_ENV === "production",
+  environment: deploymentEnvironment(),
+  siteUrl: site.url,
+  projectId: process.env.CLARITY_PROJECT_ID,
+});
 
 if (
   deploymentEnvironment() === "production" &&

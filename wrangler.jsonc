@@ -16,6 +16,7 @@
     "DEPLOYMENT_PLATFORM": "cloudflare",
     "DEPLOYMENT_ENV": "production",
     "SITE_URL": "https://askandexplore.com",
+    "CLARITY_PROJECT_ID": "zpqb2bo6f9",
   },
   "r2_buckets": [
     {

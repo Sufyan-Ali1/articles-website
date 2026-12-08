@@ -135,6 +135,31 @@ export const privacySections: LegalSection[] = [
           Analytics.
         </p>
         <p>
+          With your permission, we use Microsoft Clarity cookies, heatmaps and
+          session recordings to understand interactions such as clicks and
+          scrolling and improve this website. Clarity may process device and
+          browser details, page addresses, online identifiers and technical
+          connection information. We mask page content, including forms and
+          messages, and do not send custom personal identifiers to Clarity.
+          Masking page content does not mask URLs. Clarity is limited to our
+          production public website; it is disabled on the admin portal and URLs
+          with query strings or fragments.
+        </p>
+        <p>
+          Clarity stays off until you choose Allow Clarity. Declining does not
+          load Clarity or enable its cookieless tracking. Your Clarity choice is
+          stored in this browser for 180 days. Use Clarity privacy settings to
+          change it; withdrawing consent stops Clarity, removes its first-party
+          cookies and reloads the page. We keep Microsoft advertising storage
+          consent denied and honor Do Not Track and Global Privacy Control for
+          Clarity. This choice is separate from Google Analytics, advertising,
+          and our own traffic measurement. Learn more in the{" "}
+          <a href="https://privacy.microsoft.com/privacystatement">
+            Microsoft Privacy Statement
+          </a>
+          .
+        </p>
+        <p>
           When you subscribe, we store your normalized email address and signup
           date to send article updates by email. Repeated signup does not create
           a second subscription. Subscribing is optional and is separate from
@@ -307,7 +332,7 @@ export const privacyPage: LegalPageConfig = {
   sections: privacySections,
   note: {
     icon: "shield",
-    updatedAt: "2026-11-06",
+    updatedAt: "2026-12-08",
     title: "Questions about your privacy?",
     description: "Use our Contact page for a question about your information.",
     link: { href: "/contact", label: "Contact us" },
