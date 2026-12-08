@@ -1,5 +1,6 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { saveCookiePreferences } from "@/lib/analytics/clarity-browser";
 import { GoogleTags } from "@/components/analytics/google-tags";
 
 const scripts = vi.hoisted(() => ({
@@ -14,6 +15,7 @@ vi.mock("next/script", () => ({
 const originalPush = history.pushState;
 const originalReplace = history.replaceState;
 beforeEach(() => {
+  localStorage.clear();
   vi.stubGlobal(
     "location",
     new URL("https://askandexplore.com/articles/guide"),
@@ -45,6 +47,7 @@ it("does not initialize Google tags in previews or on private tool routes", () =
   expect(screen.queryByTestId("google-ads")).not.toBeInTheDocument();
 });
 it("initializes once and disables an existing tag before navigation into the QR tool", () => {
+  saveCookiePreferences({ analytics: true });
   render(<GoogleTags enabled />);
   expect(screen.getByTestId("google-analytics")).toBeInTheDocument();
   act(() => scripts.ready?.());
@@ -72,4 +75,61 @@ it("initializes once and disables an existing tag before navigation into the QR 
   expect(
     google.dataLayer.filter((entry) => entry[0] === "config"),
   ).toHaveLength(1);
+});
+
+it("loads AdSense independently while blocking analytics before a choice and after rejection", () => {
+  render(<GoogleTags enabled />);
+  expect(screen.queryByTestId("google-analytics")).not.toBeInTheDocument();
+  expect(screen.getByTestId("google-ads")).toBeInTheDocument();
+  act(() => {
+    saveCookiePreferences({ analytics: false });
+  });
+  expect(screen.queryByTestId("google-analytics")).not.toBeInTheDocument();
+  expect(screen.getByTestId("google-ads")).toBeInTheDocument();
+});
+
+it.each([true, false])(
+  "analytics choice %s does not gate AdSense or grant advertising consent",
+  (analytics) => {
+    render(<GoogleTags enabled />);
+    act(() => {
+      saveCookiePreferences({ analytics });
+    });
+    act(() => scripts.ready?.());
+    expect(!!screen.queryByTestId("google-analytics")).toBe(analytics);
+    expect(screen.getByTestId("google-ads")).toBeInTheDocument();
+    const calls =
+      (window as Window & { dataLayer?: unknown[][] }).dataLayer || [];
+    for (const call of calls.filter((entry) => entry[0] === "consent")) {
+      expect(call[2]).not.toHaveProperty("ad_storage");
+      expect(call[2]).not.toHaveProperty("ad_personalization");
+      expect(call[2]).not.toHaveProperty("ad_user_data");
+    }
+  },
+);
+
+it("disables and unloads Google analytics after cross-tab withdrawal", () => {
+  const reload = vi.fn();
+  vi.stubGlobal(
+    "location",
+    Object.assign(new URL("https://askandexplore.com/articles/guide"), {
+      reload,
+    }),
+  );
+  saveCookiePreferences({ analytics: true });
+  render(<GoogleTags enabled />);
+  act(() => scripts.ready?.());
+  document.cookie = "_ga=test; path=/";
+  act(() => {
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent("storage"));
+  });
+  expect(screen.queryByTestId("google-analytics")).not.toBeInTheDocument();
+  expect(
+    (window as Window & { "ga-disable-G-RPSXX10VMF"?: boolean })[
+      "ga-disable-G-RPSXX10VMF"
+    ],
+  ).toBe(true);
+  expect(document.cookie).not.toContain("_ga=");
+  expect(reload).toHaveBeenCalledOnce();
 });

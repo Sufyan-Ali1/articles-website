@@ -1,7 +1,8 @@
 import { StrictMode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ClarityConsent } from "@/components/analytics/clarity-consent";
+import { CookieSettingsButton } from "@/components/analytics/cookie-settings-button";
+import { ClarityConsent as ConsentBanner } from "@/components/analytics/clarity-consent";
 import { productionClarityProjectId } from "@/lib/analytics/clarity-config";
 import {
   CLARITY_CONSENT_KEY,
@@ -11,6 +12,14 @@ import {
   saveConsent,
   syncClarity,
 } from "@/lib/analytics/clarity-browser";
+function ClarityConsent({ projectId }: { projectId: string }) {
+  return (
+    <>
+      <ConsentBanner projectId={projectId} />
+      <CookieSettingsButton />
+    </>
+  );
+}
 const route = vi.hoisted(() => ({ path: "/articles/example" }));
 vi.mock("next/navigation", () => ({ usePathname: () => route.path }));
 const pushState = history.pushState;
@@ -88,10 +97,16 @@ it("fails closed for invalid, future, expired and blocked storage", () => {
   for (const value of [
     "broken",
     "{}",
-    JSON.stringify({ version: 1, choice: "granted", at: Date.now() + 10000 }),
     JSON.stringify({
-      version: 1,
-      choice: "granted",
+      version: 2,
+      analytics: true,
+
+      at: Date.now() + 10000,
+    }),
+    JSON.stringify({
+      version: 2,
+      analytics: true,
+
       at: Date.now() - CONSENT_MAX_AGE - 1,
     }),
   ]) {
@@ -110,14 +125,21 @@ it("fails closed for invalid, future, expired and blocked storage", () => {
 
 it("loads nothing before acceptance or after decline", () => {
   render(<ClarityConsent projectId={projectId} />);
-  expect(screen.getByRole("button", { name: "Allow Clarity" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Accept all" })).toBeVisible();
   expect(window.clarity).toBeUndefined();
-  fireEvent.click(screen.getByRole("button", { name: "Decline Clarity" }));
+  expect(
+    screen.queryByRole("button", { name: "Reject" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+  expect(
+    screen.getByRole("checkbox", { name: /^Analytics/ }),
+  ).not.toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
   expect(readConsent()).toBe("denied");
   expect(window.clarity).toBeUndefined();
   expect(
-    screen.getByRole("button", { name: "Clarity privacy settings" }),
-  ).toBeVisible();
+    screen.queryByRole("complementary", { name: "Cookie consent" }),
+  ).not.toBeInTheDocument();
 });
 
 it("queues Consent V2 before loading once across StrictMode, remounts and navigation", () => {
@@ -149,10 +171,9 @@ it("withdraws consent, stops the tag, clears cookies and unloads the recorder", 
   const clarity = vi.fn();
   window.clarity = clarity;
   document.cookie = "_clck=test; path=/";
-  fireEvent.click(
-    screen.getByRole("button", { name: "Clarity privacy settings" }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Decline Clarity" }));
+  fireEvent.click(screen.getByRole("button", { name: "Cookie settings" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^Analytics/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
   expect(clarity).toHaveBeenCalledWith("consentv2", {
     analytics_Storage: "denied",
     ad_Storage: "denied",
@@ -205,4 +226,48 @@ it.each(["dnt", "gpc"])("respects %s even with saved acceptance", (signal) => {
   if (signal === "gpc")
     Reflect.deleteProperty(navigator, "globalPrivacyControl");
   else Reflect.deleteProperty(navigator, "doNotTrack");
+});
+
+it("saves analytics disabled without presenting an advertising choice", () => {
+  render(<ClarityConsent projectId={projectId} />);
+  fireEvent.click(screen.getByRole("button", { name: "Customize" }));
+  expect(
+    screen.getByRole("heading", { name: "Cookie preferences" }),
+  ).toHaveFocus();
+  expect(
+    screen.getByRole("checkbox", { name: /^Analytics/ }),
+  ).not.toBeChecked();
+  expect(
+    screen.queryByRole("checkbox", { name: /^Advertising/ }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
+  expect(readConsent()).toBe("denied");
+  expect(window.clarity).toBeUndefined();
+  expect(JSON.parse(localStorage.getItem(CLARITY_CONSENT_KEY)!)).toMatchObject({
+    analytics: false,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Cookie settings" }));
+  expect(
+    screen.getByRole("checkbox", { name: /^Analytics/ }),
+  ).not.toBeChecked();
+});
+
+it("previews the banner locally without enabling Clarity", () => {
+  vi.stubGlobal("location", new URL("http://localhost:3000"));
+  render(<ClarityConsent projectId="" />);
+  fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
+  expect(window.clarity).toBeUndefined();
+  expect(
+    screen.queryByRole("complementary", { name: "Cookie consent" }),
+  ).not.toBeInTheDocument();
+});
+
+it("requests new consent for an old Clarity-only preference", () => {
+  localStorage.setItem(
+    "ae-clarity-consent-v1",
+    JSON.stringify({ version: 1, choice: "granted", at: Date.now() }),
+  );
+  render(<ClarityConsent projectId={projectId} />);
+  expect(screen.getByRole("button", { name: "Customize" })).toBeVisible();
+  expect(window.clarity).toBeUndefined();
 });

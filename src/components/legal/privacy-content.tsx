@@ -177,14 +177,17 @@ export const privacySections: LegalSection[] = [
           individual tool pages, and URLs with query strings or fragments.
         </p>
         <p>
-          Clarity stays off until you choose Allow Clarity. Declining does not
-          load Clarity or enable its cookieless tracking. Your Clarity choice is
-          stored in this browser for 180 days. Use Clarity privacy settings to
-          change it; withdrawing consent stops Clarity, removes its first-party
-          cookies and reloads the page. We keep Microsoft advertising storage
-          consent denied and honor Do Not Track and Global Privacy Control for
-          Clarity. This choice is separate from Google Analytics, advertising,
-          and our own traffic measurement. Learn more in the{" "}
+          Google Analytics and Clarity stay off until you allow analytics in our
+          cookie banner. Accept all enables these analytics tools; Customize
+          lets you leave Analytics off and save your preferences. Your choice is
+          stored in this browser for 180 days. Use Cookie settings in the footer
+          to change it. Withdrawing analytics consent removes related
+          first-party cookies and may reload the page to unload tracking code.
+          Microsoft advertising storage stays denied. Do Not Track and Global
+          Privacy Control keep analytics off. Google AdSense loads independently
+          on eligible public pages; advertising consent and personalization
+          choices are separate from this analytics banner. Our own traffic
+          measurement is also separate. Learn more in the{" "}
           <a href="https://privacy.microsoft.com/privacystatement">
             Microsoft Privacy Statement
           </a>

@@ -1,3 +1,7 @@
+import {
+  submissionRateLimit,
+  validSubmissionHoneypot,
+} from "@/lib/security/submission-spam";
 import { trustedVisitorIp } from "@/lib/security/visitor-ip";
 import { NextRequest, NextResponse } from "next/server";
 import { backendHeaders } from "@/lib/api/backend-auth";
@@ -29,6 +33,14 @@ export async function POST(
     request.headers.get("content-type")?.split(";", 1)[0] !== "application/json"
   )
     return failure(415, "Use JSON");
+  const rate = await submissionRateLimit(request.headers);
+  if (rate === "unavailable")
+    return failure(503, "Submission protection is temporarily unavailable");
+  if (rate === "limited") {
+    const response = failure(429, "Please try again later");
+    response.headers.set("Retry-After", "60");
+    return response;
+  }
   let body: unknown;
   try {
     body = await readBoundedJson(
@@ -40,6 +52,12 @@ export async function POST(
   }
   if (!body || typeof body !== "object" || Array.isArray(body))
     return failure(422, "Invalid request");
+  const values = body as Record<string, unknown>;
+  if (!validSubmissionHoneypot(path[0], values))
+    return failure(422, "Submission could not be accepted");
+  // The subscriptions backend accepts only email; this trap belongs to the gateway.
+  const submission = { ...values };
+  if (path[0] === "subscriptions") delete submission.website;
   const api = configuredApiUrl(process.env.API_BASE_URL);
   if (!api) return failure(503, "Submission service is unavailable");
   try {
@@ -55,7 +73,7 @@ export async function POST(
     const response = await fetch(`${api}/api/v1/${path[0]}`, {
       method: "POST",
       headers: upstreamHeaders,
-      body: JSON.stringify(body),
+      body: JSON.stringify(submission),
       credentials: "omit",
       cache: "no-store",
       redirect: "error",

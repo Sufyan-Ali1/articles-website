@@ -22,7 +22,7 @@ describe("subscriber signup", () => {
     expect(screen.getByRole("button")).toBeDisabled();
     expect(screen.getByText(/temporarily unavailable/)).toBeInTheDocument();
   });
-  it("validates email and sends one normalized email field", async () => {
+  it("validates email and sends a normalized address with an empty honeypot", async () => {
     const send = vi.fn().mockResolvedValue(accepted());
     vi.stubGlobal("fetch", send);
     render(<NewsletterForm apiUrl={apiUrl} />);
@@ -46,7 +46,10 @@ describe("subscriber signup", () => {
     );
     const [url, init] = send.mock.calls[0];
     expect(url).toBe(`${apiUrl}/api/v1/subscriptions`);
-    expect(JSON.parse(init.body)).toEqual({ email: "reader@example.com" });
+    expect(JSON.parse(init.body)).toEqual({
+      email: "reader@example.com",
+      website: "",
+    });
     expect(init.credentials).toBe("omit");
     expect(init.redirect).toBe("error");
   });

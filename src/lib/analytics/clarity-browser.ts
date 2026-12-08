@@ -1,5 +1,5 @@
 // Browser-only operations are called after hydration. No Workers or Node APIs.
-export const CLARITY_CONSENT_KEY = "ae-clarity-consent-v1";
+export const CLARITY_CONSENT_KEY = "ae-cookie-consent-v2";
 export const CONSENT_MAX_AGE = 180 * 24 * 60 * 60 * 1000;
 export type ConsentChoice = "granted" | "denied";
 type Clarity = ((...args: unknown[]) => void) & { q?: unknown[][] };
@@ -10,36 +10,67 @@ declare global {
   }
 }
 
-export function readConsent(): ConsentChoice | null {
+export type CookiePreferences = { analytics: boolean };
+
+let storageFailed = false;
+
+export function readCookiePreferences(): CookiePreferences | null {
+  if (storageFailed) return null;
   try {
     const value = JSON.parse(
       localStorage.getItem(CLARITY_CONSENT_KEY) || "null",
     );
-    return value?.version === 1 &&
-      (value.choice === "granted" || value.choice === "denied") &&
+    return value?.version === 2 &&
+      typeof value.analytics === "boolean" &&
       typeof value.at === "number" &&
       value.at <= Date.now() &&
       Date.now() - value.at < CONSENT_MAX_AGE
-      ? value.choice
+      ? { analytics: value.analytics }
       : null;
   } catch {
     return null;
   }
 }
 
-export function saveConsent(choice: ConsentChoice): boolean {
+export function readConsent(): ConsentChoice | null {
+  const preferences = readCookiePreferences();
+  return preferences ? (preferences.analytics ? "granted" : "denied") : null;
+}
+
+export function saveCookiePreferences(preferences: CookiePreferences): boolean {
   try {
     localStorage.setItem(
       CLARITY_CONSENT_KEY,
-      JSON.stringify({ version: 1, choice, at: Date.now() }),
+      JSON.stringify({ version: 2, ...preferences, at: Date.now() }),
     );
+    storageFailed = false;
     window.dispatchEvent(new Event("ae-clarity-consent"));
     return true;
   } catch {
-    // Fail closed if the preference cannot be persisted.
+    storageFailed = true;
+    window.dispatchEvent(new Event("ae-clarity-consent"));
     stopClarity();
     return false;
   }
+}
+
+export function saveConsent(choice: ConsentChoice): boolean {
+  return saveCookiePreferences({
+    analytics: choice === "granted",
+  });
+}
+
+export function subscribeConsent(listener: () => void) {
+  window.addEventListener("storage", listener);
+  window.addEventListener("ae-clarity-consent", listener);
+  window.addEventListener("focus", listener);
+  const timer = window.setInterval(listener, 60_000);
+  return () => {
+    window.removeEventListener("storage", listener);
+    window.removeEventListener("ae-clarity-consent", listener);
+    window.removeEventListener("focus", listener);
+    window.clearInterval(timer);
+  };
 }
 
 export function privateBrowser(): boolean {
