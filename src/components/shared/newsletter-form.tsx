@@ -9,6 +9,7 @@ import { submitPublicForm } from "@/lib/api/public-submissions";
 import { useSubmissionCooldown } from "@/lib/hooks/use-submission-cooldown";
 
 const subscriptionSchema = z.object({
+  website: z.string().max(2048),
   email: z
     .string()
     .trim()
@@ -45,12 +46,12 @@ export function NewsletterForm({
   const [complete, setComplete] = useState(false);
   const [error, setError] = useState("");
   const { seconds, setSeconds } = useSubmissionCooldown();
-  const form = useForm<{ email: string }>({
+  const form = useForm<{ email: string; website: string }>({
     resolver: zodResolver(subscriptionSchema),
-    defaultValues: { email: "" },
+    defaultValues: { email: "", website: "" },
   });
   const unavailable = !apiUrl;
-  async function submit(values: { email: string }) {
+  async function submit(values: { email: string; website: string }) {
     if (unavailable || seconds) return;
     setError("");
     try {
@@ -96,6 +97,16 @@ export function NewsletterForm({
             onSubmit={form.handleSubmit(submit)}
             aria-busy={form.formState.isSubmitting}
           >
+            <div className="honeypot" aria-hidden="true">
+              <label htmlFor={`${id}-website`}>Leave this field empty</label>
+              <input
+                id={`${id}-website`}
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                {...form.register("website")}
+              />
+            </div>
             <div className={`publication-newsletter-fields ${fieldsClassName}`}>
               <input
                 id={`${id}-email`}

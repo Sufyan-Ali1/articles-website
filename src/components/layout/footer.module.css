@@ -178,3 +178,15 @@
     display: none;
   }
 }
+
+.bottom nav button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.bottom nav button:hover {
+  text-decoration: underline;
+}

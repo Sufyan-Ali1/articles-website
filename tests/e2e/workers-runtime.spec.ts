@@ -72,15 +72,20 @@ test("Clarity stays off on local Worker origins even with stored consent", async
   });
   await page.addInitScript(() =>
     localStorage.setItem(
-      "ae-clarity-consent-v1",
-      JSON.stringify({ version: 1, choice: "granted", at: Date.now() }),
+      "ae-cookie-consent-v2",
+      JSON.stringify({
+        version: 2,
+        analytics: true,
+
+        at: Date.now(),
+      }),
     ),
   );
   await page.goto("/articles/plain-reader");
   await expect(page.locator("#article-content")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Clarity privacy settings" }),
-  ).toHaveCount(0);
+    page.getByRole("button", { name: "Cookie settings" }),
+  ).toBeVisible();
   expect(await page.locator("#microsoft-clarity").count()).toBe(0);
   expect(requests).toEqual([]);
 });
@@ -118,15 +123,13 @@ test("production Clarity requires consent, loads once across navigation, and unl
     (route) => route.abort(),
   );
   await page.goto("https://askandexplore.com/articles/plain-reader");
-  await expect(
-    page.getByRole("button", { name: "Allow Clarity" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept all" })).toBeVisible();
   expect(tags).toBe(0);
   await expect(page.locator("body")).toHaveAttribute(
     "data-clarity-mask",
     "true",
   );
-  await page.getByRole("button", { name: "Allow Clarity" }).click();
+  await page.getByRole("button", { name: "Accept all" }).click();
   await expect.poll(() => tags).toBe(1);
   await expect
     .poll(() =>
@@ -141,20 +144,21 @@ test("production Clarity requires consent, loads once across navigation, and unl
   await page.getByRole("link", { name: "All Articles", exact: true }).click();
   await expect(page).toHaveURL("https://askandexplore.com/articles");
   await expect(
-    page.getByRole("button", { name: "Clarity privacy settings" }),
+    page.getByRole("button", { name: "Cookie settings" }),
   ).toBeVisible();
   expect(tags).toBe(1);
-  await page.getByRole("button", { name: "Clarity privacy settings" }).click();
-  await page.getByRole("button", { name: "Decline Clarity" }).click();
+  await page.getByRole("button", { name: "Cookie settings" }).click();
+  await page.getByRole("checkbox", { name: /^Analytics/ }).uncheck();
+  await page.getByRole("button", { name: "Save preferences" }).click();
   await expect(
-    page.getByRole("button", { name: "Clarity privacy settings" }),
+    page.getByRole("button", { name: "Cookie settings" }),
   ).toBeVisible();
   await expect(page.locator("#microsoft-clarity")).toHaveCount(0);
   expect(tags).toBe(1);
   const choice = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("ae-clarity-consent-v1") || "null"),
+    JSON.parse(localStorage.getItem("ae-cookie-consent-v2") || "null"),
   );
-  expect(choice.choice).toBe("denied");
+  expect(choice.analytics).toBe(false);
 });
 
 test("QR route renders complete crawlable HTML, canonical and sitemap on Workers", async ({
@@ -241,8 +245,13 @@ test("QR production origin keeps Clarity and Google tags off without losing priv
   );
   await page.addInitScript(() =>
     localStorage.setItem(
-      "ae-clarity-consent-v1",
-      JSON.stringify({ version: 1, choice: "granted", at: Date.now() }),
+      "ae-cookie-consent-v2",
+      JSON.stringify({
+        version: 2,
+        analytics: true,
+
+        at: Date.now(),
+      }),
     ),
   );
   await page.goto("https://askandexplore.com/tools/qr-code-generator");

@@ -86,7 +86,7 @@ Backend tests used Python 3.11; deployment targets Python 3.12+. A clean scan do
 
 **Issue:** Process-local rate limits reset on restart and multiply across workers.
 
-**Solution:** Add an edge limit or shared atomic limiter when scaling. Keep payload limits and server-side validation.
+**Solution:** Public form submissions now use the Cloudflare rate-limit binding (approximately five attempts per trusted IP per minute across all forms, per Cloudflare location), plus server-checked honeypots on all hosts. Deploy the Wrangler binding to activate the limiter. Other hosts and the separate backend still require their own edge/shared limits; Cloudflare location limits are not a strict global quota. Keep payload limits and server-side validation.
 
 **Issue:** Database, session, upload and webhook integration checks were incomplete.
 

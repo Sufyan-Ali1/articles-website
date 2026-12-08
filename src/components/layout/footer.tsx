@@ -1,3 +1,4 @@
+import { CookieSettingsButton } from "@/components/analytics/cookie-settings-button";
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpRight, BookOpen, Mail, Search } from "lucide-react";
@@ -139,6 +140,7 @@ export function Footer() {
             <Link href="/about">About</Link>
             <Link href="/authors/editorial-team">Editorial Team</Link>
             <Link href="/privacy">Privacy</Link>
+            <CookieSettingsButton />
             <Link href="/terms">Terms</Link>
             <Link href="/disclaimer">Disclosures</Link>
             <Link href="/contact">Contact</Link>
