@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("Google Analytics initializes once across client-side navigation", async ({
+test("Google Analytics stays disabled across navigation on non-production origins", async ({
   page,
 }) => {
   let loads = 0;
@@ -15,7 +15,7 @@ test("Google Analytics initializes once across client-side navigation", async ({
   const tag = page.locator(
     'script[src="https://www.googletagmanager.com/gtag/js?id=G-RPSXX10VMF"]',
   );
-  await expect(tag).toHaveCount(1);
+  await expect(tag).toHaveCount(0);
   const configs = () =>
     page.evaluate(() => {
       const layer = (window as Window & { dataLayer?: ArrayLike<unknown>[] })
@@ -25,16 +25,12 @@ test("Google Analytics initializes once across client-side navigation", async ({
         .filter((entry) => entry[0] === "config" && entry[1] === "G-RPSXX10VMF")
         .length;
     });
-  await expect.poll(configs).toBe(1);
-  await page
-    .locator(".site-header")
-    .getByRole("link", { name: "Home", exact: true })
-    .click();
+  await expect.poll(configs).toBe(0);
+  await page.locator(".site-header .logo").click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(tag).toHaveCount(1);
-  expect(await configs()).toBe(1);
-  // Next.js may preload the resource separately from its script request.
-  expect(loads).toBeGreaterThan(0);
+  await expect(tag).toHaveCount(0);
+  expect(await configs()).toBe(0);
+  expect(loads).toBe(0);
 });
 
 test("production responses enforce headers and reject unauthenticated cache mutation", async ({

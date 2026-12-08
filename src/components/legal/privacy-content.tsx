@@ -71,6 +71,37 @@ export const privacySections: LegalSection[] = [
     ),
   },
   {
+    id: "qr-code-generator",
+    title: "QR code generator",
+    icon: "settings",
+    tone: "blue",
+    content: (
+      <>
+        <p>
+          The QR generator encodes your text, links, Wi-Fi credentials, contact
+          details, and messages locally in your browser. Logos are resized
+          locally. We do not upload or save QR contents, generated images, or
+          logos as part of this tool.
+        </p>
+        <p>
+          When first-party analytics is configured, we record tool opens,
+          explicit generations, download clicks, failures, QR type, appearance
+          settings, and processing duration. These events use the same random,
+          signed 30-minute session cookie as our traffic measurement. They
+          exclude the entered content and logo, and honor Do Not Track and
+          Global Privacy Control. Session counts estimate usage rather than
+          identify people. The operator manages analytics retention.
+        </p>
+        <p>
+          Microsoft Clarity recording is disabled on individual tool pages. Our
+          other website analytics and advertising practices are described below.
+          Anyone who receives a downloaded QR image can decode its contents,
+          including any network password or contact information you put in it.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "technical-information",
     title: "Technical information",
     icon: "server",
@@ -142,8 +173,8 @@ export const privacySections: LegalSection[] = [
           connection information. We mask page content, including forms and
           messages, and do not send custom personal identifiers to Clarity.
           Masking page content does not mask URLs. Clarity is limited to our
-          production public website; it is disabled on the admin portal and URLs
-          with query strings or fragments.
+          production public website; it is disabled on the admin portal,
+          individual tool pages, and URLs with query strings or fragments.
         </p>
         <p>
           Clarity stays off until you choose Allow Clarity. Declining does not

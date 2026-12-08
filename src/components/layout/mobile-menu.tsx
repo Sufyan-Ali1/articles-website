@@ -52,6 +52,7 @@ export function MobileMenu({ children }: { children?: React.ReactNode }) {
               </div>
             )}
           </div>
+          <Link href="/tools">Tools</Link>
           <Link href="/about">About</Link>
           <Link href="/search">Search</Link>
           <span className="menu-group-label">The publication</span>

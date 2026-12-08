@@ -1,3 +1,4 @@
+import { publishedToolPaths } from "@/lib/tools/catalog";
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { headers } from "next/headers";
@@ -13,6 +14,7 @@ const staticPaths = [
   "/",
   "/articles",
   "/categories",
+  "/tools",
   "/about",
   "/authors/editorial-team",
   "/contact",
@@ -20,6 +22,7 @@ const staticPaths = [
   "/privacy",
   "/terms",
   "/disclaimer",
+  ...publishedToolPaths(),
 ];
 
 function validSlug(slug: string, maxLength: number) {

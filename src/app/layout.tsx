@@ -5,12 +5,18 @@ import { TrafficTracker } from "@/components/analytics/traffic-tracker";
 import { ClarityConsent } from "@/components/analytics/clarity-consent";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import Script from "next/script";
+import { GoogleTags } from "@/components/analytics/google-tags";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
-import { site, isIndexable, formsApiUrl, clarityProjectId } from "@/lib/config";
+import {
+  site,
+  isIndexable,
+  formsApiUrl,
+  clarityProjectId,
+  analyticsEnabled,
+} from "@/lib/config";
 import "./globals.css";
 const newsreader = localFont({
   src: [
@@ -53,27 +59,11 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       className={`${GeistSans.variable} ${GeistMono.variable} ${newsreader.variable}`}
     >
-      <head>
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2063885021384445"
-          crossOrigin="anonymous"
-        />
-      </head>
       {/* Browser extensions can add attributes to these root elements before hydration. */}
       <body suppressHydrationWarning data-clarity-mask="true">
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-RPSXX10VMF"
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-RPSXX10VMF');
-          `}
-        </Script>
+        <Suspense fallback={null}>
+          <GoogleTags enabled={analyticsEnabled} />
+        </Suspense>
         <Suspense fallback={null}>
           <ClarityConsent projectId={clarityProjectId} />
         </Suspense>

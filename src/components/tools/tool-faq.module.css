@@ -1,0 +1,141 @@
+.section {
+  width: 100%;
+  margin-top: 40px;
+  padding-top: 30px;
+  border-top: 1px solid #e8eef5;
+  color: var(--text-heading);
+}
+.heading {
+  margin-bottom: 23px;
+}
+.eyebrow {
+  color: #0865cc;
+  font-size: var(--type-eyebrow);
+  letter-spacing: var(--type-eyebrow-tracking);
+  text-transform: uppercase;
+  font-weight: 650;
+  line-height: 1.5;
+  margin: 0 0 9px;
+}
+.heading h2 {
+  margin: 0;
+  font-size: clamp(24px, 2.3vw, 30px);
+  font-weight: var(--type-heading-weight);
+  line-height: var(--type-heading-leading);
+  letter-spacing: var(--type-heading-tracking);
+}
+.description {
+  margin: 11px 0 0;
+  color: var(--text-body);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.items {
+  display: grid;
+  gap: 10px;
+}
+.item {
+  border: 1px solid #dfe7f1;
+  border-radius: 11px;
+  background: #fff;
+}
+.item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 22px;
+  color: #29415e;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.6;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 11px;
+}
+.item summary::-webkit-details-marker {
+  display: none;
+}
+.item summary:hover {
+  background: #f8fbff;
+}
+.item summary:focus-visible {
+  outline: 2px solid #0865cc;
+  outline-offset: 3px;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid #e2eaf5;
+  border-radius: 50%;
+  background: #f5f8fd;
+  color: #6883a6;
+}
+.minus {
+  display: none;
+}
+.item[open] {
+  border-color: #c2d7f2;
+  box-shadow: 0 2px 10px #375b8f04;
+}
+.item[open] summary {
+  color: #0865cc;
+}
+.item[open] .toggle {
+  background: #eaf3ff;
+  color: #0865cc;
+  border-color: #d5e6fd;
+}
+.item[open] .plus {
+  display: none;
+}
+.item[open] .minus {
+  display: block;
+}
+.answer {
+  padding: 0 70px 20px 22px;
+  color: var(--text-body);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.answer > * {
+  max-width: 90ch;
+  margin: 0;
+}
+.answer > * + * {
+  margin-top: 10px;
+}
+.answer a {
+  color: #0865cc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .section {
+    margin-top: 30px;
+    padding-top: 25px;
+  }
+  .heading {
+    margin-bottom: 19px;
+  }
+  .description {
+    font-size: 13px;
+  }
+  .item summary {
+    padding: 16px;
+    gap: 14px;
+    font-size: 13px;
+  }
+  .answer {
+    padding: 0 16px 18px;
+    font-size: 13px;
+  }
+  .toggle {
+    width: 25px;
+    height: 25px;
+  }
+}

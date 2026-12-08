@@ -71,6 +71,7 @@ describe("production boundaries", () => {
     "https://askandexplore.com/ADMIN/users",
     "https://askandexplore.com/%61dmin",
     "https://askandexplore.com/admin-portal",
+    "https://askandexplore.com/tools/qr-code-generator",
     "https://askandexplore.com/portal/login",
     "https://askandexplore.com/search?q=private",
     "https://askandexplore.com/#email",

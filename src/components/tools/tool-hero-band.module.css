@@ -1,0 +1,17 @@
+.band {
+  background:
+    radial-gradient(ellipse at 90% 10%, #dceaffb3, transparent 60%),
+    linear-gradient(115deg, #f7faff, #eef5ff);
+  border-bottom: 1px solid #dce7f5;
+  box-shadow: inset 0 -1px 0 #ffffffb3;
+}
+.inner {
+  width: var(--site-shell-width);
+  margin-inline: auto;
+  padding-top: 23px;
+}
+@media (max-width: 600px) {
+  .inner {
+    padding-top: 19px;
+  }
+}

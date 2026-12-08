@@ -1,3 +1,4 @@
+import { nonProductionHostname } from "@/lib/platform";
 import { NextResponse, type NextRequest } from "next/server";
 import { backendHeaders } from "@/lib/api/backend-auth";
 import { configuredApiUrl } from "@/lib/security/urls";
@@ -31,6 +32,26 @@ async function inspect(path: string) {
 
 export async function proxy(request: NextRequest) {
   const startedAt = Date.now();
+  if (nonProductionHostname(request.nextUrl.hostname)) {
+    const response = NextResponse.next();
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    // Do not let a host-specific indexing directive enter a shared HTML cache.
+    response.headers.set("Cache-Control", "private, no-store");
+    if (
+      !/^\/(?:articles(?:\/[^/]+)?|category\/[^/]+)$/.test(
+        request.nextUrl.pathname,
+      )
+    )
+      return response;
+    const result = await inspectContent(request, startedAt);
+    result.headers.set("X-Robots-Tag", "noindex, nofollow");
+    result.headers.set("Cache-Control", "private, no-store");
+    return result;
+  }
+  return inspectContent(request, startedAt);
+}
+
+async function inspectContent(request: NextRequest, startedAt: number) {
   if (!["GET", "HEAD"].includes(request.method)) return NextResponse.next();
   const match = /^\/(articles|category)\/([^/]+)$/.exec(
     request.nextUrl.pathname,
@@ -105,5 +126,19 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/articles", "/articles/:slug", "/category/:slug"],
+  matcher: [
+    "/articles",
+    "/articles/:slug",
+    "/category/:slug",
+    {
+      source: "/((?!api/|_next/static|_next/image|images/|favicon.ico).*)",
+      has: [
+        {
+          type: "host",
+          value:
+            "(?:localhost|.*\\.localhost|127\\.0\\.0\\.1|\\[::1\\]|(?:.*\\.)?workers\\.dev)(?::[0-9]+)?",
+        },
+      ],
+    },
+  ],
 };
