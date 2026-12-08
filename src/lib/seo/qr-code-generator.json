@@ -1,0 +1,95 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://askandexplore.com/tools/qr-code-generator#webpage",
+      "url": "https://askandexplore.com/tools/qr-code-generator",
+      "name": "Free QR Code Generator",
+      "description": "Create custom QR codes online for websites, text, Wi-Fi, contacts, email, phone, SMS, and WhatsApp. Customize your QR code and download it for free in PNG or SVG format.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://askandexplore.com/#website"
+      },
+      "publisher": {
+        "@id": "https://askandexplore.com/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://askandexplore.com/tools/qr-code-generator#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "https://askandexplore.com/tools/qr-code-generator#application"
+      },
+      "isAccessibleForFree": true
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://askandexplore.com/tools/qr-code-generator#application",
+      "name": "Ask & Explore Free QR Code Generator",
+      "alternateName": "Free QR Code Maker",
+      "url": "https://askandexplore.com/tools/qr-code-generator",
+      "description": "A free online QR code generator for creating and customizing static QR codes with colors, logos, and adjustable sizes. Download QR codes in PNG or SVG format without registration.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires a modern web browser with JavaScript enabled.",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "url": "https://askandexplore.com/tools/qr-code-generator"
+      },
+      "featureList": [
+        "Free static QR code generation",
+        "Website URL to QR code conversion",
+        "Text QR code generation",
+        "Wi-Fi QR code generation",
+        "Contact and vCard QR code generation",
+        "Email QR code generation",
+        "Phone number QR code generation",
+        "SMS QR code generation",
+        "WhatsApp QR code generation",
+        "Custom QR code colors",
+        "QR code logo customization",
+        "Adjustable QR code dimensions",
+        "Live QR code preview",
+        "PNG image downloads",
+        "SVG vector downloads",
+        "Browser-side QR code generation",
+        "No account registration required",
+        "No service-based QR code expiration"
+      ],
+      "publisher": {
+        "@id": "https://askandexplore.com/#organization"
+      },
+      "mainEntityOfPage": {
+        "@id": "https://askandexplore.com/tools/qr-code-generator#webpage"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://askandexplore.com/tools/qr-code-generator#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://askandexplore.com"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Tools",
+          "item": "https://askandexplore.com/tools"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "QR Code Generator",
+          "item": "https://askandexplore.com/tools/qr-code-generator"
+        }
+      ]
+    }
+  ]
+}

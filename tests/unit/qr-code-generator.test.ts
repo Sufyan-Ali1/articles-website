@@ -173,3 +173,72 @@ describe("QR analytics privacy", () => {
     ).toBe(false);
   });
 });
+
+describe("QR frames and built-in logos", () => {
+  it("renders all frame styles without changing export dimensions", async () => {
+    const { FRAME_STYLES, DEFAULT_DESIGN, frameLayout } =
+      await import("@/tools/utility-tools/qr-code-generate/frames");
+    for (const { id } of FRAME_STYLES) {
+      const design = { ...DEFAULT_DESIGN, frame: id };
+      const qr = generateQR(
+        "https://example.com",
+        { ...DEFAULT_SETTINGS, size: 512 },
+        null,
+        design,
+      );
+      expect(qr.svg).toContain('width="512" height="512"');
+      expect(qr.design.frame).toBe(id);
+      const box = frameLayout(512, design);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.size).toBeLessThanOrEqual(512);
+      expect(box.y + box.size).toBeLessThanOrEqual(512);
+      if (id !== "none") expect(box.size).toBeLessThan(512);
+    }
+  });
+  it("escapes caption markup and validates frame settings", async () => {
+    const { DEFAULT_DESIGN } =
+      await import("@/tools/utility-tools/qr-code-generate/frames");
+    const design = {
+      ...DEFAULT_DESIGN,
+      frame: "label-bottom" as const,
+      frame_text: '<svg onload="x">&',
+    };
+    const qr = generateQR("hello", DEFAULT_SETTINGS, null, design);
+    expect(qr.svg).toContain("&lt;svg onload=&quot;x&quot;&gt;&amp;");
+    expect(qr.svg).not.toContain('<svg onload="x">');
+    expect(() =>
+      generateQR("hello", DEFAULT_SETTINGS, null, {
+        ...design,
+        frame_color: "red",
+      }),
+    ).toThrow();
+    expect(() =>
+      generateQR("hello", DEFAULT_SETTINGS, null, {
+        ...design,
+        frame_text: "a".repeat(25),
+      }),
+    ).toThrow();
+    expect(() =>
+      generateQR("hello", DEFAULT_SETTINGS, null, {
+        ...design,
+        frame_text: "a\nb",
+      }),
+    ).toThrow();
+  });
+  it("bundles every preset as a vector logo and forces high recovery", async () => {
+    const { BUILTIN_LOGOS } =
+      await import("@/tools/utility-tools/qr-code-generate/builtin-logos");
+    for (const logo of BUILTIN_LOGOS) {
+      const qr = generateQR("https://example.com", DEFAULT_SETTINGS, {
+        builtin: logo.id,
+        width: 24,
+        height: 24,
+      });
+      expect(qr.settings.has_logo).toBe(true);
+      expect(qr.settings.error_correction).toBe("H");
+      expect(qr.svg).toContain(logo.path);
+      expect(qr.svg).not.toContain("<image");
+    }
+  });
+});

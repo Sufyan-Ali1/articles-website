@@ -21,7 +21,7 @@ export function QRContentFields({ tool }: { tool: QRController }) {
     const id = `qr-${name}`;
     const props = {
       id,
-      name,
+      // Omit submission names so a native fallback cannot serialize private QR content.
       value: tool.values[name],
       placeholder,
       maxLength: options.maxLength ?? 500,
@@ -67,8 +67,8 @@ export function QRContentFields({ tool }: { tool: QRController }) {
             required: true,
           })}
           <p className={styles.help}>
-            HTTP and HTTPS links are supported. We add https:// if you leave it
-            out.
+            HTTP and HTTPS links are supported. We automatically add https:// if
+            you leave it out.
           </p>
         </>
       )}

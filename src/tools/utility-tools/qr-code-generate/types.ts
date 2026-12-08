@@ -1,3 +1,6 @@
+import type { BuiltinLogoId } from "./builtin-logos";
+import type { QRDesign } from "./frames";
+
 export type QRType =
   "url" | "text" | "wifi" | "contact" | "email" | "phone" | "sms" | "whatsapp";
 export type ErrorCorrection = "L" | "M" | "Q" | "H";
@@ -35,16 +38,16 @@ export interface QRValues {
   message: string;
   phone: string;
 }
-export interface QRLogo {
-  dataUrl: string;
-  width: number;
-  height: number;
-}
+export type QRLogo = { width: number; height: number } & (
+  | { dataUrl: string; builtin?: never }
+  | { builtin: BuiltinLogoId; dataUrl?: never }
+);
 export interface QRResult {
   svg: string;
   previewUrl: string;
   settings: QRSettings;
   moduleCount: number;
+  design: QRDesign;
 }
 export interface QRGeneration extends QRResult {
   operationId: string;

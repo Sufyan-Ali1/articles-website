@@ -19,7 +19,7 @@ export function ToolCard({ tool }: { tool: ToolDefinition }) {
             href={tool.href}
             aria-label={`Use ${tool.name}`}
           >
-            Use Tool
+            Use {tool.name}
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
         ) : (

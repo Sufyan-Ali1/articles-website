@@ -65,3 +65,38 @@ describe("pre-stream HTTP status checks", () => {
     expect(upstream.searchParams.get("page")).toBe("1");
   });
 });
+
+describe("alternate host indexing guards", () => {
+  it("denies indexing without backend calls on localhost and workers.dev", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    for (const host of ["localhost:3000", "worker.account.workers.dev"]) {
+      const result = await proxy(
+        new NextRequest(`https://${host}/tools/qr-code-generator`),
+      );
+      expect(result.headers.get("x-robots-tag")).toContain("noindex");
+      expect(result.headers.get("cache-control")).toContain("no-store");
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("preserves production indexing and existing confirmed 404s", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 404 })),
+    );
+    expect(
+      (
+        await proxy(
+          new NextRequest("https://askandexplore.com/tools/qr-code-generator"),
+        )
+      ).headers.get("x-robots-tag"),
+    ).toBeNull();
+    const result = await proxy(
+      new NextRequest(
+        "https://worker.account.workers.dev/articles/missing-story",
+      ),
+    );
+    expect(result.status).toBe(404);
+    expect(result.headers.get("x-robots-tag")).toContain("noindex");
+  });
+});

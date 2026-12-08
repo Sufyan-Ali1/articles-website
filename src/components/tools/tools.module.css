@@ -11,6 +11,9 @@
   padding-top: 32px;
   padding-bottom: 34px;
 }
+.pageContent {
+  margin-bottom: 40px;
+}
 .breadcrumb {
   display: flex;
   align-items: center;

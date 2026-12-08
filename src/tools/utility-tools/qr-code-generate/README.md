@@ -14,7 +14,8 @@ or `src/tools/utility-tools/` with their own services and UI components.
 - `logo.ts`: local PNG/JPEG/WebP decoding, pixel/file limits, resize and PNG normalization.
 - `export.ts`: self-contained SVG and PNG downloads; object URLs are revoked.
 - `use-qr-generator.ts`: live-preview debounce, finalized snapshots, reset,
-  stale-result protection, logo race cancellation and user actions.
+  stale-result protection, logo race cancellation and user actions. Generation
+  returns a validation scope so the editor can reveal the relevant input tab.
 - `events-schema.ts`: strict allowlist matching the FastAPI analytics contract.
 - `analytics.ts`: browser-to-website requests, opt-out and bounded best-effort retry.
 - `analytics-server.ts`: same-origin gateway, body limits, signed session,
@@ -48,3 +49,50 @@ This release creates static codes without accounts, saved history, editable
 redirects or scan tracking. There is no third-party QR generation endpoint and no
 server-side upload/storage pipeline. Scanner support for action types varies;
 users should test downloaded codes, especially with logos and custom colors.
+
+## Workspace UI
+
+The compact tool hero and workspace are separate UI components. Content and
+Customize use keyboard-accessible tabs with mounted panels so field values and
+advanced-setting disclosure state survive tab changes. Colors and logo controls
+are immediately visible in Customize; size, error correction and quiet border
+are grouped under Advanced settings. The preview owns the primary Generate
+button, which submits the editor form using its form ID. The preview stays
+visible while scrolling on desktop and follows the active editor on mobile.
+Help text and FAQs live in `qr-help.tsx`, separately from the editor.
+
+Both workspace cards use the same responsive height variable, with a wider
+editor and narrower preview on desktop. Editor headers, tabs and the QR type selector are fixed; the fields
+and customization controls scroll inside their active panel. The preview keeps
+its header and action footer fixed, with reserved space for status/errors.
+Changing type resets only the content scroller. On mobile the cards stack at
+the same width/height and use small viewport units to avoid address-bar jumps.
+
+Editor scrollbars use a thin, rounded style. The preview has no internal scroll containers: its QR graphic adapts to the
+available space, status messages have reserved rows, and wheel/touch input over
+the preview continues scrolling the page.
+
+## Frames and built-in logos
+
+- `frames.ts` owns six frame presets, caption/color validation, safe text escaping
+  and layout geometry. Every frame keeps the full quiet border inside the QR
+  box. Decoration reduces the usable QR area within the selected square export
+  size; dense content may need a larger export size.
+- `builtin-logos.ts` contains 14 local presets: eleven brand marks from
+  [Simple Icons](https://github.com/simple-icons/simple-icons) and three utility
+  pictograms. The package license is CC0; brand marks remain their owners' marks.
+  Named imports bundle only the selected icons; no logo CDN is used.
+- `QRLogo` distinguishes normalized uploaded PNGs from trusted preset IDs. Both
+  force H recovery and use the same small center footprint. Uploading an image
+  replaces the selected preset; selecting a preset cancels an in-flight upload.
+- `QRDesign` is separate from the backend's `QRSettings` contract. Captions,
+  frame configuration and preset IDs remain in browser state. Existing usage
+  events continue recording effective settings including `has_logo`, without
+  sending captions or encoded content; the backend migration/API is unchanged.
+- `generate.ts` places QR modules and logos relative to the framed QR box, then
+  produces one self-contained SVG used by both the live preview and PNG export.
+  Built-in marks stay vector in SVG. PNG/SVG keep the requested square dimensions.
+- `qr-frame-picker.tsx` and `qr-logo-picker.tsx` are reusable UI controls. Both
+  stay inside the editor's existing scroll area so the card height and preview's
+  page-scrolling behavior remain stable. Reset appearance and Clear all reset
+  frames, captions, colors, and logo selection.

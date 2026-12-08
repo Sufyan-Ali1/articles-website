@@ -1,8 +1,14 @@
 import { qrEventSchema, type QREvent } from "./events-schema";
 
 let pending: Promise<unknown> = Promise.resolve();
-export function trackQREvent(event: Omit<QREvent, "event_id" | "tool">) {
+export function trackQREvent(
+  event: Omit<QREvent, "event_id" | "tool">,
+  enabled = false,
+) {
   if (
+    !enabled ||
+    typeof location === "undefined" ||
+    location.origin !== "https://askandexplore.com" ||
     typeof navigator === "undefined" ||
     navigator.doNotTrack === "1" ||
     (navigator as Navigator & { globalPrivacyControl?: boolean })

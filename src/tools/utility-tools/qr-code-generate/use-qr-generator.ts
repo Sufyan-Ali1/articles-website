@@ -5,6 +5,8 @@ import { trackQREvent } from "./analytics";
 import { DEFAULT_SETTINGS, EMPTY_VALUES } from "./config";
 import { encodeQR } from "./encode";
 import { downloadQR } from "./export";
+import { DEFAULT_DESIGN, type QRDesign } from "./frames";
+import type { BuiltinLogoId } from "./builtin-logos";
 import { generateQR } from "./generate";
 import { loadLogo } from "./logo";
 import {
@@ -22,11 +24,14 @@ const messageFor = (error: unknown) =>
   error instanceof QRToolError
     ? error.message
     : "The QR code could not be prepared. Please try again.";
-export function useQRGenerator() {
+export function useQRGenerator(analyticsEnabled = false) {
+  const track = (event: Parameters<typeof trackQREvent>[0]) =>
+    trackQREvent(event, analyticsEnabled);
   const [type, setType] = useState<QRType>("url");
   const [values, setValues] = useState<QRValues>({ ...EMPTY_VALUES });
   const [settings, setSettings] = useState<QRSettings>({ ...DEFAULT_SETTINGS });
   const [logo, setLogo] = useState<QRLogo | null>(null);
+  const [design, setDesign] = useState<QRDesign>({ ...DEFAULT_DESIGN });
   const [preview, setPreview] = useState<{
     key: string;
     result: QRResult | null;
@@ -40,7 +45,13 @@ export function useQRGenerator() {
   const [showValidation, setShowValidation] = useState(false);
   const opened = useRef(false),
     logoRequest = useRef({ version: 0 });
-  const key = JSON.stringify([type, values, settings, logo?.dataUrl]);
+  const key = JSON.stringify([
+    type,
+    values,
+    settings,
+    design,
+    logo?.builtin ?? logo?.dataUrl,
+  ]);
   const finalized = generated?.fingerprint === key ? generated : null;
   const currentPreview =
     finalized ?? (preview.key === key ? preview.result : null);
@@ -50,19 +61,19 @@ export function useQRGenerator() {
   useEffect(() => {
     if (!opened.current) {
       opened.current = true;
-      trackQREvent({ action: "opened" });
+      trackQREvent({ action: "opened" }, analyticsEnabled);
     }
     const requests = logoRequest.current;
     return () => {
       requests.version++;
     };
-  }, []);
+  }, [analyticsEnabled]);
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
         setPreview({
           key,
-          result: generateQR(encodeQR(type, values), settings, logo),
+          result: generateQR(encodeQR(type, values), settings, logo, design),
           error: "",
         });
       } catch (error) {
@@ -70,7 +81,7 @@ export function useQRGenerator() {
       }
     }, 250);
     return () => clearTimeout(timer);
-  }, [type, values, settings, logo, key]);
+  }, [type, values, settings, logo, design, key]);
 
   const edited = () => {
     setNotice("");
@@ -101,29 +112,48 @@ export function useQRGenerator() {
         : (patch.error_correction ?? current.error_correction),
     }));
   };
-  const generate = () => {
+  const updateDesign = (patch: Partial<QRDesign>) => {
+    edited();
+    setDesign((current) => ({ ...current, ...patch }));
+  };
+  const selectBuiltinLogo = (id: BuiltinLogoId | null) => {
+    logoRequest.current.version++;
+    setLogoLoading(false);
+    setLogo(id ? { builtin: id, width: 24, height: 24 } : null);
+    setSettings((current) => ({
+      ...current,
+      has_logo: Boolean(id),
+      error_correction: id ? "H" : current.error_correction,
+    }));
+    edited();
+  };
+  const generate = (): "content" | "customize" | null => {
+    let errorTab: "content" | "customize" = "content";
     const started = performance.now(),
       operationId = crypto.randomUUID();
     setShowValidation(true);
     setNotice("");
     setActionError("");
     try {
-      const result = generateQR(encodeQR(type, values), settings, logo);
+      const payload = encodeQR(type, values);
+      errorTab = "customize";
+      const result = generateQR(payload, settings, logo, design);
       setGenerated({ ...result, operationId, type, fingerprint: key });
       setNotice(
         "Your QR code is ready. Download it below and test it with your phone.",
       );
-      trackQREvent({
+      track({
         action: "generated",
         operation_id: operationId,
         qr_type: type,
         settings: result.settings,
         duration_ms: Math.round(performance.now() - started),
       });
+      return null;
     } catch (error) {
       setGenerated(null);
       setActionError(messageFor(error));
-      trackQREvent({
+      track({
         action: "failed",
         operation_id: operationId,
         qr_type: type,
@@ -131,6 +161,7 @@ export function useQRGenerator() {
           error instanceof QRToolError ? error.code : "generation_failed",
         duration_ms: Math.round(performance.now() - started),
       });
+      return errorTab;
     }
   };
   const download = async (format: ExportFormat) => {
@@ -138,7 +169,7 @@ export function useQRGenerator() {
     const snapshot = finalized;
     setBusy(true);
     setActionError("");
-    trackQREvent({
+    track({
       action: "download_clicked",
       operation_id: snapshot.operationId,
       qr_type: snapshot.type,
@@ -151,7 +182,7 @@ export function useQRGenerator() {
       setActionError(
         "The download could not be prepared. Try again or choose the other format.",
       );
-      trackQREvent({
+      track({
         action: "failed",
         operation_id: snapshot.operationId,
         qr_type: snapshot.type,
@@ -179,7 +210,7 @@ export function useQRGenerator() {
     } catch (error) {
       if (request !== logoRequest.current.version) return;
       setActionError(messageFor(error));
-      trackQREvent({
+      track({
         action: "failed",
         operation_id: crypto.randomUUID(),
         qr_type: type,
@@ -201,6 +232,7 @@ export function useQRGenerator() {
     setLogoLoading(false);
     setLogo(null);
     setSettings({ ...DEFAULT_SETTINGS });
+    setDesign({ ...DEFAULT_DESIGN });
     edited();
   };
   const clear = () => {
@@ -209,6 +241,7 @@ export function useQRGenerator() {
     setLogo(null);
     setValues({ ...EMPTY_VALUES });
     setSettings({ ...DEFAULT_SETTINGS });
+    setDesign({ ...DEFAULT_DESIGN });
     setGenerated(null);
     setActionError("");
     setNotice("");
@@ -218,6 +251,7 @@ export function useQRGenerator() {
     type,
     values,
     settings,
+    design,
     logo,
     preview: currentPreview,
     finalized,
@@ -229,6 +263,8 @@ export function useQRGenerator() {
     selectType,
     updateValue,
     updateSettings,
+    updateDesign,
+    selectBuiltinLogo,
     generate,
     download,
     uploadLogo,

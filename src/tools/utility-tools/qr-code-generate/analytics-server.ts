@@ -1,4 +1,5 @@
 import "server-only";
+import { productionAnalyticsEnabled } from "@/lib/platform";
 import { NextRequest, NextResponse } from "next/server";
 import { backendHeaders } from "@/lib/api/backend-auth";
 import {
@@ -37,7 +38,11 @@ export async function handleQREvent(request: NextRequest) {
     request.headers.get("sec-fetch-site") === "cross-site"
   )
     return new NextResponse(null, { status: 403, headers });
-  if (optedOut(request.headers)) {
+  if (
+    !productionAnalyticsEnabled() ||
+    request.nextUrl.origin !== "https://askandexplore.com" ||
+    optedOut(request.headers)
+  ) {
     const response = new NextResponse(null, { status: 204, headers });
     response.cookies.delete(COOKIE);
     return response;

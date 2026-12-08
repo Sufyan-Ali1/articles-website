@@ -1,3 +1,4 @@
+import { toolsPageCopy } from "@/lib/content/tools-copy";
 import { Search, ShieldCheck, Sparkles } from "lucide-react";
 import type { ToolDefinition } from "@/lib/tools/types";
 import { ToolsFeaturedTool } from "./tools-featured-tool";
@@ -16,16 +17,13 @@ export function ToolsHero({
   return (
     <header className={styles.hero} data-featured={hasFeaturedTool}>
       <div className={styles.copy}>
-        <p className={styles.eyebrow}>The Ask &amp; Explore toolkit</p>
+        <p className={styles.eyebrow}>{toolsPageCopy.eyebrow}</p>
         <h1>
-          Simple tools for
+          Free Online Tools
           <br />
-          <span>everyday tasks.</span>
+          <span>for everyday tasks.</span>
         </h1>
-        <p className={styles.description}>
-          A growing collection of practical tools for images, links, and the
-          little tasks in between. Find what you need and get on with your day.
-        </p>
+        <p className={styles.description}>{toolsPageCopy.heroDescription}</p>
         <div
           className={styles.search}
           role="search"

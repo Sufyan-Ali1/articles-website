@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ToolsCatalog } from "@/lib/tools/types";
 import { ToolCategorySection } from "./tool-category-section";
 import { ToolsFilters } from "./tools-filters";
@@ -14,7 +14,13 @@ import {
 } from "./tools-page-details";
 import styles from "./tools.module.css";
 
-export function ToolsDirectory({ catalog }: { catalog: ToolsCatalog }) {
+export function ToolsDirectory({
+  catalog,
+  children,
+}: {
+  catalog: ToolsCatalog;
+  children?: ReactNode;
+}) {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const search = query.trim().toLowerCase();
@@ -79,6 +85,7 @@ export function ToolsDirectory({ catalog }: { catalog: ToolsCatalog }) {
           ))}
           {!visibleGroups.length && <ToolsEmptyState onReset={reset} />}
         </div>
+        {children && <div className={styles.pageContent}>{children}</div>}
         <ToolSuggestion />
         <ToolsPrivacyNotice />
       </div>

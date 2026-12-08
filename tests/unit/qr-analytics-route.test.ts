@@ -23,6 +23,10 @@ function request(body: unknown, headers: Record<string, string> = {}) {
 }
 const send = vi.fn();
 beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("DEPLOYMENT_PLATFORM", "cloudflare");
+  vi.stubEnv("DEPLOYMENT_ENV", "production");
+  vi.stubEnv("SITE_URL", origin);
   vi.stubEnv("ANALYTICS_INGEST_SECRET", secret);
   vi.stubEnv("API_BASE_URL", "https://backend.example");
   vi.stubGlobal("fetch", send);
@@ -98,4 +102,13 @@ describe("QR analytics gateway", () => {
     expect(response.status).toBe(503);
     expect(await response.text()).toBe("");
   });
+});
+
+it("does not forward events or set sessions on preview deployments", async () => {
+  vi.stubEnv("DEPLOYMENT_ENV", "preview");
+  const response = await handleQREvent(request(event()));
+  expect(response.status).toBe(204);
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  expect(send).not.toHaveBeenCalled();
+  expect(response.cookies.get(COOKIE)?.value).toBeFalsy();
 });

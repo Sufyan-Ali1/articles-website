@@ -15,7 +15,8 @@ export const toolsCatalog: ToolsCatalog = {
     {
       id: "utilities",
       title: "Utilities",
-      description: "Handy online tools to simplify common tasks and save time.",
+      description:
+        "Free online utility tools for sharing links and information. Start with the QR code generator, available without sign-up.",
       icon: "layers",
       viewLabel: "View all utility tools",
       layout: "wide",
@@ -86,7 +87,7 @@ export const toolsCatalog: ToolsCatalog = {
       categoryId: "utilities",
       name: "QR Code Generator",
       description:
-        "Generate QR codes for URLs, text, Wi-Fi, and more, with instant download.",
+        "Create custom QR codes for links, Wi-Fi, text, contacts, and more. Add your logo and download free PNG or SVG files.",
       icon: "qr",
       tone: "violet",
       status: "available",
@@ -95,3 +96,17 @@ export const toolsCatalog: ToolsCatalog = {
     },
   ],
 };
+
+// The directory and sitemap share the same publication status and destinations.
+export function publishedToolPaths(catalog: ToolsCatalog = toolsCatalog) {
+  return [
+    ...new Set(
+      catalog.tools.flatMap((tool) =>
+        tool.status === "available" &&
+        /^\/tools\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tool.href)
+          ? [tool.href]
+          : [],
+      ),
+    ),
+  ];
+}

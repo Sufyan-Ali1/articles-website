@@ -5,6 +5,8 @@ const routes = [
   "/articles",
   "/articles/electric-car-question",
   "/categories",
+  "/tools",
+  "/tools/qr-code-generator",
   "/category/technology",
   "/tag/practical-choices",
   "/search",
@@ -36,6 +38,7 @@ test("all page routes share the new navbar and never render the legacy navbar", 
     await expect(header.locator(".desktop-nav > a")).toHaveText([
       "Home",
       "Articles",
+      "Tools",
       "About",
     ]);
     await expect(header.locator(".categories-dropdown > a")).toHaveText(

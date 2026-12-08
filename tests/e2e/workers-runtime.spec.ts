@@ -156,3 +156,167 @@ test("production Clarity requires consent, loads once across navigation, and unl
   );
   expect(choice.choice).toBe("denied");
 });
+
+test("QR route renders complete crawlable HTML, canonical and sitemap on Workers", async ({
+  request,
+}) => {
+  const response = await request.get(
+    "/tools/qr-code-generator?text=do-not-prefill",
+  );
+  expect(response.status()).toBe(200);
+  if (["127.0.0.1", "localhost"].includes(new URL(response.url()).hostname))
+    expect(response.headers()["x-robots-tag"]).toContain("noindex");
+  const html = await response.text();
+  expect(html).toContain(
+    'href="https://askandexplore.com/tools/qr-code-generator"',
+  );
+  for (const id of [
+    "qr-how",
+    "qr-benefits",
+    "qr-types",
+    "qr-uses",
+    "qr-tips",
+    "qr-comparison",
+    "qr-faq",
+  ])
+    expect(html).toContain(`id="${id}-heading"`);
+  expect(html).toContain(
+    "Static QR codes created with Ask &amp; Explore do not have a built-in expiration date.",
+  );
+  expect(html).toContain("What size should I download for printing?");
+  expect(html).toContain('href="/tools"');
+  expect(html).not.toContain('value="do-not-prefill"');
+  expect(html).not.toContain("pagead2.googlesyndication.com/pagead/js");
+  if (process.env.WORKERS_TEST_ENV === "preview") {
+    expect(html).toMatch(/name="robots" content="noindex/);
+    expect(await (await request.get("/sitemap.xml")).text()).not.toContain(
+      "<loc>",
+    );
+  } else {
+    expect(html).toMatch(/name="robots" content="index, follow/);
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    expect(sitemap).toContain("<loc>https://askandexplore.com/tools</loc>");
+    expect(sitemap).toContain(
+      "<loc>https://askandexplore.com/tools/qr-code-generator</loc>",
+    );
+    expect(sitemap).not.toContain("/tools/image-compressor");
+  }
+  const asset = html.match(/src="([^" ]*\/_next\/static\/[^" ]+\.js)"/);
+  expect(asset).not.toBeNull();
+  const staticResponse = await request.get(asset![1]);
+  expect(staticResponse.status()).toBe(200);
+  expect(staticResponse.headers()["cache-control"]).toContain("immutable");
+  expect(staticResponse.headers()["x-robots-tag"] ?? "").not.toContain(
+    "noindex",
+  );
+});
+
+test("QR production origin keeps Clarity and Google tags off without losing private-safe tool events", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(
+    process.env.WORKERS_TEST_ENV === "preview",
+    "Production event gate",
+  );
+  const thirdParty: string[] = [],
+    events: unknown[] = [];
+  await page.route("https://askandexplore.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/tools/qr-code-generator/events") {
+      events.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204 });
+    }
+    const response = await route.fetch({
+      url: `${baseURL}${url.pathname}${url.search}`,
+    });
+    await route.fulfill({ response });
+  });
+  await page.route(
+    /https:\/\/.*(googletagmanager|googlesyndication|doubleclick|google-analytics|clarity)\.(com|ms)\//,
+    (route) => {
+      thirdParty.push(route.request().url());
+      return route.fulfill({ contentType: "application/javascript", body: "" });
+    },
+  );
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "ae-clarity-consent-v1",
+      JSON.stringify({ version: 1, choice: "granted", at: Date.now() }),
+    ),
+  );
+  await page.goto("https://askandexplore.com/tools/qr-code-generator");
+  await expect(page.locator("main h1")).toBeVisible();
+  await page
+    .locator("#qr-url")
+    .fill("https://example.com/WORKER_PRIVATE_SENTINEL");
+  await page
+    .getByRole("button", { name: "Generate QR Code", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Download PNG", exact: true }),
+  ).toBeEnabled();
+  await expect
+    .poll(() =>
+      events.some(
+        (event) => (event as { action: string }).action === "generated",
+      ),
+    )
+    .toBe(true);
+  await expect(
+    page.locator('aside[aria-labelledby="qr-preview-heading"]'),
+  ).toHaveAttribute("data-clarity-mask", "true");
+  expect(JSON.stringify(events)).not.toContain("WORKER_PRIVATE_SENTINEL");
+  expect(thirdParty).toEqual([]);
+  expect(await page.locator("#microsoft-clarity").count()).toBe(0);
+});
+
+test("production Google tag initializes once and is disabled before entering a QR route", async ({
+  page,
+  baseURL,
+}) => {
+  test.skip(process.env.WORKERS_TEST_ENV === "preview", "Production-only tags");
+  let loads = 0;
+  await page.route("https://askandexplore.com/**", async (route) => {
+    const url = new URL(route.request().url());
+    const response = await route.fetch({
+      url: `${baseURL}${url.pathname}${url.search}`,
+    });
+    await route.fulfill({ response });
+  });
+  await page.route("https://www.googletagmanager.com/**", (route) => {
+    loads++;
+    return route.fulfill({ contentType: "application/javascript", body: "" });
+  });
+  await page.route(/googlesyndication|clarity\.ms/, (route) =>
+    route.fulfill({ contentType: "application/javascript", body: "" }),
+  );
+  await page.goto("https://askandexplore.com/about");
+  await expect.poll(() => loads).toBe(1);
+  const configs = () =>
+    page.evaluate(
+      () =>
+        (
+          (window as Window & { dataLayer?: unknown[][] }).dataLayer ?? []
+        ).filter((entry) => entry[0] === "config").length,
+    );
+  await expect.poll(configs).toBe(1);
+  await page
+    .locator(".site-header")
+    .getByRole("link", { name: "Tools", exact: true })
+    .click();
+  await page
+    .getByRole("link", { name: "Use QR Code Generator", exact: true })
+    .click();
+  await expect(page.locator("main h1")).toHaveText("Free QR Code Generator");
+  expect(
+    await page.evaluate(
+      () =>
+        (window as Window & { "ga-disable-G-RPSXX10VMF"?: boolean })[
+          "ga-disable-G-RPSXX10VMF"
+        ],
+    ),
+  ).toBe(true);
+  expect(loads).toBe(1);
+  expect(await configs()).toBe(1);
+});

@@ -2,7 +2,11 @@ import publication from "./publication.json";
 import { productionClarityProjectId } from "./analytics/clarity-config";
 import { backendCredentialsReady } from "@/lib/api/backend-auth";
 import "server-only";
-import { deploymentEnvironment } from "./platform";
+import {
+  deploymentEnvironment,
+  nonProductionHostname,
+  productionAnalyticsEnabled,
+} from "./platform";
 import {
   configuredApiUrl,
   exactImageHosts,
@@ -29,7 +33,9 @@ export const site = {
 };
 export const isIndexable =
   Boolean(process.env.SITE_URL?.startsWith("https://")) &&
+  !nonProductionHostname(new URL(site.url).hostname) &&
   ["local", "production"].includes(deploymentEnvironment());
+export const analyticsEnabled = productionAnalyticsEnabled();
 export const imageHosts = exactImageHosts(process.env.IMAGE_REMOTE_HOSTS);
 export const formsApiUrl =
   configuredApiUrl(process.env.API_BASE_URL) && backendCredentialsReady()

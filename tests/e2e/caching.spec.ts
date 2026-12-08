@@ -28,7 +28,10 @@ test("public SSR HTML is complete and uncached, including an arbitrary published
       expect(response.headers()["x-nextjs-postponed"], path).toBeUndefined();
       expect(response.headers()["set-cookie"], path).toBeUndefined();
       const html = await response.text();
-      expect(html).toContain("ca-pub-2063885021384445");
+      // Third-party tags are enabled only after production browser-origin checks.
+      expect(html).not.toMatch(
+        /<script[^>]+src="https:\/\/pagead2\.googlesyndication\.com/,
+      );
       expect(html).toContain('rel="canonical"');
       if (path.startsWith("/articles/"))
         expect(html).toContain('id="article-content"');

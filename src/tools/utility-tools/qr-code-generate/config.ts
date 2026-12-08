@@ -8,7 +8,8 @@ export const QR_TYPES: readonly {
   {
     id: "url",
     label: "Website",
-    description: "Link to a website, social profile, or any public web page.",
+    description:
+      "Convert a website URL, social media profile, online menu, or any public web page into a QR code.",
   },
   {
     id: "text",

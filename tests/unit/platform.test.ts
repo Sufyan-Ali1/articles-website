@@ -33,3 +33,37 @@ describe("Cloudflare boundaries", () => {
     ).toBe("/images/brand/article-fallback.webp");
   });
 });
+
+describe("indexing and analytics environment boundaries", () => {
+  it("recognizes local and Worker alternate hosts without matching lookalikes", async () => {
+    const { nonProductionHostname } = await import("@/lib/platform");
+    for (const host of [
+      "localhost",
+      "sub.localhost",
+      "127.0.0.1",
+      "[::1]",
+      "worker.account.workers.dev",
+      "preview.worker.account.workers.dev.",
+    ])
+      expect(nonProductionHostname(host)).toBe(true);
+    for (const host of [
+      "askandexplore.com",
+      "workers.dev.example.com",
+      "localhost.example.com",
+    ])
+      expect(nonProductionHostname(host)).toBe(false);
+  });
+  it("enables analytics only with the exact production deployment and origin", async () => {
+    const { productionAnalyticsEnabled } = await import("@/lib/platform");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DEPLOYMENT_PLATFORM", "cloudflare");
+    vi.stubEnv("DEPLOYMENT_ENV", "production");
+    vi.stubEnv("SITE_URL", "https://askandexplore.com");
+    expect(productionAnalyticsEnabled()).toBe(true);
+    vi.stubEnv("DEPLOYMENT_ENV", "preview");
+    expect(productionAnalyticsEnabled()).toBe(false);
+    vi.stubEnv("DEPLOYMENT_ENV", "production");
+    vi.stubEnv("SITE_URL", "https://example.workers.dev");
+    expect(productionAnalyticsEnabled()).toBe(false);
+  });
+});
