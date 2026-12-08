@@ -39,6 +39,7 @@ export function Header() {
               <Link href="/">Home</Link>
               <Link href="/articles">Articles</Link>
               <Link href="/categories">Categories</Link>
+              <Link href="/tools">Tools</Link>
               <Link href="/about">About</Link>
             </nav>
           }

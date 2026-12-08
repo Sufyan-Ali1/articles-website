@@ -13,6 +13,8 @@ const staticPaths = [
   "/",
   "/articles",
   "/categories",
+  "/tools",
+  "/tools/qr-code-generator",
   "/about",
   "/authors/editorial-team",
   "/contact",

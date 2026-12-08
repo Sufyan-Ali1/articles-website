@@ -16,16 +16,17 @@ The app uses TypeScript, Tailwind, Radix, React Hook Form and Zod. Fonts are sto
 
 ## Pages
 
-| Page                                          | What it does                                                                           |
-| --------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `/`                                           | Shows featured, recent and popular articles, topic links and signup forms.             |
-| `/articles`                                   | Lists articles with title search, filters, sorting, grid/list views and pages.         |
-| `/articles/[slug]`                            | Shows the article, author, dates, image, contents, related articles and sharing tools. |
-| `/categories`, `/category/[slug]`             | Show topics and their articles. Backend descriptions are used when present.            |
-| `/tag/[slug]`, `/tags/[slug]`                 | Redirect to `/articles?tag=[slug]`. There are no separate tag pages.                   |
-| `/search`                                     | Searches article titles. Search pages are excluded from indexing.                      |
-| `/request-article`, `/contact`                | Accept topic requests and messages.                                                    |
-| `/about`, `/privacy`, `/terms`, `/disclaimer` | Explain the publication, policies and disclosures.                                     |
+| Page                                          | What it does                                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/`                                           | Shows featured, recent and popular articles, topic links and signup forms.                                           |
+| `/articles`                                   | Lists articles with title search, filters, sorting, grid/list views and pages.                                       |
+| `/articles/[slug]`                            | Shows the article, author, dates, image, contents, related articles and sharing tools.                               |
+| `/categories`, `/category/[slug]`             | Show topics and their articles. Backend descriptions are used when present.                                          |
+| `/tag/[slug]`, `/tags/[slug]`                 | Redirect to `/articles?tag=[slug]`. There are no separate tag pages.                                                 |
+| `/tools`                                      | Shows the tools directory with search and category filters. The QR generator is available; other tools are disabled. |
+| `/search`                                     | Searches article titles. Search pages are excluded from indexing.                                                    |
+| `/request-article`, `/contact`                | Accept topic requests and messages.                                                                                  |
+| `/about`, `/privacy`, `/terms`, `/disclaimer` | Explain the publication, policies and disclosures.                                                                   |
 
 The article sidebars have equal widths and scroll separately on desktop. Below 1200px, related articles move below the article. Below 900px, contents use an expandable panel. Bookmarks stay in the reader's browser.
 
@@ -35,15 +36,15 @@ Related articles must share an active tag, or share meaningful title words withi
 
 Set these on the website server. Keep secrets out of `NEXT_PUBLIC_*`, browser code and Git.
 
-| Setting                      | Value needed                                                                               |
-| ---------------------------- | ------------------------------------------------------------------------------------------ |
-| `API_BASE_URL`               | Backend base URL, without `/api/v1`. Use HTTPS in production.                              |
-| `API_USER`, `API_KEY`        | Match the backend credentials. The key needs at least 32 characters.                       |
-| `SITE_URL`                   | `https://askandexplore.com` in production.                                                 |
-| `NEXTJS_REVALIDATION_SECRET` | Separate secret of at least 32 characters; match the backend.                              |
-| `ANALYTICS_INGEST_SECRET`    | Match the backend traffic secret, at least 32 characters. Leave empty to disable tracking. |
-| `IMAGE_REMOTE_HOSTS`         | Optional extra exact HTTPS image hostnames, separated by commas.                           |
-| `CONTACT_EMAIL`              | Optional real public email address. Leave empty to hide it.                                |
+| Setting                      | Value needed                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `API_BASE_URL`               | Backend base URL, without `/api/v1`. Use HTTPS in production.                                   |
+| `API_USER`, `API_KEY`        | Match the backend credentials. The key needs at least 32 characters.                            |
+| `SITE_URL`                   | `https://askandexplore.com` in production.                                                      |
+| `NEXTJS_REVALIDATION_SECRET` | Separate secret of at least 32 characters; match the backend.                                   |
+| `ANALYTICS_INGEST_SECRET`    | Match the backend traffic secret, at least 32 characters. Leave empty to disable tracking.      |
+| `IMAGE_REMOTE_HOSTS`         | Optional extra exact HTTPS image hostnames, separated by commas.                                |
+| `CONTACT_EMAIL`              | Optional real public email address. Leave empty to hide it.                                     |
 | `CLARITY_PROJECT_ID`         | Optional public project ID `zpqb2bo6f9`. Empty disables Clarity. Read at runtime on the server. |
 
 The built-in image rule allows the publication's Cloudinary account at `res.cloudinary.com/k4ncios2/image/upload/`. Other optimized image hosts must be approved explicitly.
@@ -169,3 +170,18 @@ npm run test:e2e
 Browser tests use a separate test API on port 4100 and a production build on port 3100. Keep both ports free. Fixtures never become production content. Reports are in `playwright-report/`; failed screenshots and traces are in `test-results/`.
 
 Local tests do not prove production delivery, Google indexing or real-user speed. See [implementation](IMPLEMENTATION.md), [SEO issues](SEO_AUDIT_REPORT.md), [owner actions](SEO_OWNER_ACTIONS.md), [security](docs/security-audit.md) and [content plan](docs/seo/content-strategy.md).
+
+## Tools directory
+
+Tool and category entries live in `src/lib/tools/catalog.ts`. The directory renders
+reusable components and generates filters/search from that catalog. See
+[adding tools and categories](docs/tools-directory.md) for the data contract and
+how to enable a tool once its route is implemented.
+
+## QR code generator
+
+`/tools/qr-code-generator` supports URL, text, Wi-Fi, contact, email, phone, SMS
+and WhatsApp codes with color, size, border, error correction and logo controls.
+Preview and PNG/SVG exports run locally. QR logic and backend calls live in
+`src/tools/utility-tools/qr-code-generate/`, separate from UI components. See its
+[implementation and deployment guide](src/tools/utility-tools/qr-code-generate/README.md).

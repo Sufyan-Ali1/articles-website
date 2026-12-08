@@ -377,3 +377,13 @@
     min-width: 32px;
   }
 }
+
+.header :global(.desktop-nav > a[href="/tools"][aria-current]) {
+  padding: 7px 16px;
+  border-radius: 8px;
+  background: #e4f0ff;
+  color: #0054df;
+}
+.header :global(.desktop-nav > a[href="/tools"][aria-current]::after) {
+  display: none;
+}

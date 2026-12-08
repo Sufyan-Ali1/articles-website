@@ -13,6 +13,8 @@ export function TrafficTracker() {
   const initialReferrer = useRef<string | null>(null);
   useEffect(() => {
     if (!pathname || lastPath.current === pathname) return;
+    // The QR tool owns its usage events and session creation.
+    if (pathname === "/tools/qr-code-generator") return;
     if (
       navigator.doNotTrack === "1" ||
       (navigator as Navigator & { globalPrivacyControl?: boolean })

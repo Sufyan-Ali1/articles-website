@@ -17,7 +17,8 @@ export function NavLink({
   const type = new URLSearchParams(query).get("article_type");
   const active =
     (path === target ||
-      (target === "/articles" && path.startsWith("/articles/"))) &&
+      (["/articles", "/tools"].includes(target) &&
+        path.startsWith(`${target}/`))) &&
     (!type || params.get("article_type") === type);
   return (
     <Link href={href} aria-current={active ? "page" : undefined}>
@@ -102,6 +103,7 @@ export function DesktopNavigation({ children }: { children: ReactNode }) {
           </div>
         )}
       </div>
+      <NavLink href="/tools">Tools</NavLink>
       <NavLink href="/about">About</NavLink>
     </nav>
   );

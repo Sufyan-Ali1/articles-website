@@ -108,6 +108,7 @@ export function Footer() {
             <Link href="/">Home</Link>
             <Link href="/articles">All Articles</Link>
             <Link href="/categories">Categories</Link>
+            <Link href="/tools">Tools</Link>
             <Link href="/contact">Contact</Link>
           </nav>
           <nav className={styles.linkColumn} aria-label="Footer popular topics">

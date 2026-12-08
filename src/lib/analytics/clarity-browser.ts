@@ -59,6 +59,8 @@ export function clarityUrlAllowed(url: URL): boolean {
   }
   return (
     url.origin === "https://askandexplore.com" &&
+    // Utility previews can encode private content in image attributes.
+    !path.startsWith("/tools/") &&
     !path
       .split("/")
       .some((part) => /^(admin|admin-portal|portal)$/.test(part)) &&
