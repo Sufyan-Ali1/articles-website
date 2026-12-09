@@ -154,6 +154,7 @@ const articles = topics.map(([title, slug, category, excerpt], i) => ({
 let hidden = new Set();
 const titles = new Map();
 let outage = false;
+let apiDelayMs = 0;
 let detailReads = 0;
 const apiReads = {};
 const colors = [
@@ -201,10 +202,17 @@ createServer(async (req, res) => {
       else titles.set(body.title.slug, body.title.value);
     }
     if (typeof body.outage === "boolean") outage = body.outage;
+    if (
+      Number.isInteger(body.apiDelayMs) &&
+      body.apiDelayMs >= 0 &&
+      body.apiDelayMs <= 10000
+    )
+      apiDelayMs = body.apiDelayMs;
     if (body.reset) {
       hidden = new Set();
       titles.clear();
       outage = false;
+      apiDelayMs = 0;
       detailReads = 0;
     }
     return json(200, { detailReads, apiReads });
@@ -219,6 +227,8 @@ createServer(async (req, res) => {
       illustration(Number(url.pathname.split("/").at(-1).split(".")[0])),
     );
   }
+  if (url.pathname.startsWith("/api/v1/") && apiDelayMs)
+    await new Promise((resolve) => setTimeout(resolve, apiDelayMs));
   if (url.pathname.startsWith("/api/v1/"))
     apiReads[url.pathname + url.search] =
       (apiReads[url.pathname + url.search] || 0) + 1;

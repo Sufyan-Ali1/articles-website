@@ -140,6 +140,7 @@ test("time-based revalidation discovers backend edits without a webhook", async 
       data: event,
     });
   await invalidate();
+  await request.get("/");
   const original = await (await request.get(`/articles/${slug}`)).text();
   expect(original).not.toContain(title);
   try {
@@ -151,7 +152,29 @@ test("time-based revalidation discovers backend edits without a webhook", async 
         intervals: [5000],
       })
       .toContain(`<h1>${title}</h1>`);
+    if (process.env.WORKERS_TEST === "1") {
+      // The first request past the TTL must not wait for slow regeneration.
+      await request.post("http://127.0.0.1:4100/__control", {
+        data: { apiDelayMs: 3000 },
+      });
+      const startedAt = Date.now();
+      const stale = await request.get("/");
+      expect(stale.status()).toBe(200);
+      expect(stale.headers()["x-opennext-cache"]).toBe("STALE");
+      expect(Date.now() - startedAt).toBeLessThan(1500);
+    }
+    for (const path of ["/", "/articles", "/category/automotive"]) {
+      await expect
+        .poll(async () => (await request.get(path)).text(), {
+          timeout: 30000,
+          intervals: [1000],
+        })
+        .toContain(title);
+    }
   } finally {
+    await request.post("http://127.0.0.1:4100/__control", {
+      data: { apiDelayMs: 0 },
+    });
     await control(null);
     await invalidate();
   }

@@ -4,6 +4,9 @@ import { articleImagePattern, exactImageHosts } from "./src/lib/security/urls";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Preserve the rewrite origin: Next otherwise rewrites loopback hosts to
+  // localhost, which OpenNext interprets as an external request in preview.
+  skipProxyUrlNormalize: true,
   images: {
     ...(process.env.DEPLOYMENT_PLATFORM === "cloudflare"
       ? {

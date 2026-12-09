@@ -130,6 +130,19 @@ describe("URLs and security configuration", () => {
       );
       expect(directives[directive]).toContain("https://*.doubleclick.net");
     }
+    expect(directives["script-src"]).toContain(
+      "https://static.cloudflareinsights.com",
+    );
+    expect(directives["script-src"]).toContain(
+      "https://ep2.adtrafficquality.google/sodar/sodar2.js",
+    );
+    expect(directives["connect-src"]).toContain(
+      "https://cloudflareinsights.com",
+    );
+    expect(directives["script-src"]).not.toContain("https:");
+    expect(directives["script-src"]).not.toContain(
+      "https://*.adtrafficquality.google",
+    );
     expect(csp).not.toContain("nonce-");
     expect(headers["Strict-Transport-Security"]).toBe("max-age=31536000");
     const local = Object.fromEntries(

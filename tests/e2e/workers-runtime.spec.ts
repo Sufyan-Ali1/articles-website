@@ -122,6 +122,11 @@ test("production Clarity requires consent, loads once across navigation, and unl
     /https:\/\/.*(googletagmanager|googlesyndication|doubleclick|google-analytics)\.com\//,
     (route) => route.abort(),
   );
+  // This test exercises consent, not ingestion. A beacon canceled by the
+  // withdrawal reload must not race the asynchronous local forwarding route.
+  await page.route("https://askandexplore.com/api/analytics/visit", (route) =>
+    route.fulfill({ status: 202, contentType: "application/json", body: "{}" }),
+  );
   await page.goto("https://askandexplore.com/articles/plain-reader");
   await expect(page.getByRole("button", { name: "Accept all" })).toBeVisible();
   expect(tags).toBe(0);
@@ -159,6 +164,8 @@ test("production Clarity requires consent, loads once across navigation, and unl
     JSON.parse(localStorage.getItem("ae-cookie-consent-v2") || "null"),
   );
   expect(choice.analytics).toBe(false);
+  // Finish intercepted traffic before Playwright closes this browser context.
+  await page.unrouteAll({ behavior: "wait" });
 });
 
 test("QR route renders complete crawlable HTML, canonical and sitemap on Workers", async ({
@@ -353,4 +360,73 @@ test("public navigation does not issue speculative prefetch requests", async ({
   // Exercise both viewport and hover triggers after hydration has settled.
   await page.waitForTimeout(500);
   expect(prefetches).toEqual([]);
+});
+
+test("CSP permits the configured Cloudflare beacon and Google Sodar while rejecting unrelated scripts", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/");
+  const csp = response.headers()["content-security-policy"];
+  expect(csp).toBeTruthy();
+  await page.route("https://csp-check.test/", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      headers: { "Content-Security-Policy": csp },
+      body: `<!doctype html><html><body>
+      <script src="https://static.cloudflareinsights.com/beacon.min.js/version"></script>
+      <script src="https://ep2.adtrafficquality.google/sodar/sodar2.js"></script>
+      <script src="https://unapproved.example/blocked.js"></script>
+    </body></html>`,
+    }),
+  );
+  await page.route("https://static.cloudflareinsights.com/**", (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `window.__cloudflareAllowed = true; fetch("https://cloudflareinsights.com/cdn-cgi/rum", { method: "POST", mode: "no-cors", body: "test" }).then(() => { window.__beaconAllowed = true; });`,
+    }),
+  );
+  await page.route("https://cloudflareinsights.com/cdn-cgi/rum", (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.route(
+    "https://ep2.adtrafficquality.google/sodar/sodar2.js",
+    (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: "window.__sodarAllowed = true;",
+      }),
+  );
+  let unapprovedRequests = 0;
+  await page.route("https://unapproved.example/**", (route) => {
+    unapprovedRequests++;
+    return route.fulfill({
+      contentType: "application/javascript",
+      body: "window.__unapprovedRan = true;",
+    });
+  });
+  await page.goto("https://csp-check.test/");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const state = window as Window & {
+          __cloudflareAllowed?: boolean;
+          __sodarAllowed?: boolean;
+          __beaconAllowed?: boolean;
+        };
+        return Boolean(
+          state.__cloudflareAllowed &&
+          state.__sodarAllowed &&
+          state.__beaconAllowed,
+        );
+      }),
+    )
+    .toBe(true);
+  expect(unapprovedRequests).toBe(0);
+  expect(
+    await page.evaluate(
+      () => (window as Window & { __unapprovedRan?: boolean }).__unapprovedRan,
+    ),
+  ).toBeUndefined();
+  await page.unrouteAll({ behavior: "wait" });
 });

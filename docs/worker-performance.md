@@ -14,7 +14,8 @@ profiled against the production Worker.
 The root now permits prerendering and uses 60-second ISR. Arbitrary published
 article slugs generate HTML on first access. Unfiltered `/articles` and
 `/category/:slug` requests rewrite to internal ISR pages rendering the existing
-components and metadata with fixed empty search params. Filtered/paginated views
+components and metadata with fixed empty search params. `skipProxyUrlNormalize`
+preserves rewrite origins so local loopback requests remain internal to OpenNext. Filtered/paginated views
 remain request-dependent; direct internal URLs return 404. Search, private APIs,
 forms and host-aware sitemap/robots behavior remain dynamic. No Cache Components
 or PPR migration was made.
@@ -111,9 +112,9 @@ tests cover bounded expiry, error exclusion and environment namespace isolation.
 The rendering manifest check asserts that public pages are prerendered while
 query-dependent routes remain dynamic.
 
-No production CPU timings have been collected by this change. Local response/test
-elapsed time is not Cloudflare CPU time. The previously reported 695/171/150/101 ms
-values remain the only production measurements supplied. OpenNext still emits its
+The original audit had no production CPU measurements. The follow-up below adds
+read-only live measurements for the deployed version. Local response/test elapsed
+time is not Cloudflare CPU time. OpenNext still emits its
 existing warning that Node middleware support is experimental. Cold page generation,
 cache misses and genuinely dynamic search/filter requests may still exceed 10 ms;
 a successful local build or HIT is not proof of Free-plan CPU compliance.
@@ -149,3 +150,63 @@ a successful local build or HIT is not proof of Free-plan CPU compliance.
    paired. Keep HTML out of broad Cloudflare “Cache Everything” rules: an external
    CDN cache without webhook purging could bypass D1 and visibility checks. Verify
    consent, analytics, QR privacy, forms and security headers on the real domain.
+
+## Follow-up: pauses after the 60-second refresh (2026-12-09)
+
+The deployment log confirms a successful build, 57 cache entries uploaded, D1 table
+initialization, the production cache prefix and the correct self-reference service.
+Wrangler automatically handed deployment to OpenNext; this version of Wrangler
+therefore did populate the cache even when invoked as `wrangler deploy`. The
+multiple-environment warning is made explicit by using `--env=""` for the top-level
+production environment. The Node proxy warning and dependency deprecations do not
+by themselves establish an invocation failure. Deployment startup time (307 ms) is
+separate from per-request CPU and network timing.
+
+Read-only live probes reproduced the pause:
+
+| Deployed response                   | Client time to first byte | Cache result   |
+| ----------------------------------- | ------------------------: | -------------- |
+| Initial homepage                    |              4.36 seconds | Next MISS      |
+| Homepage after the refresh interval |              5.54 seconds | OpenNext STALE |
+| Another refresh request             |              3.01 seconds | OpenNext STALE |
+| Immediate repeat                    |              0.87 seconds | OpenNext HIT   |
+
+The custom domain and workers.dev endpoint both returned 200 during the probes.
+Live Worker tail records included a homepage GET with 43 ms CPU / 2820 ms wall
+and its regeneration HEAD with 404 ms CPU / 2856 ms wall. Another refresh used
+36 ms CPU / 2461 ms wall, its HEAD used 293 ms CPU / 2535 ms wall, and an immediate
+GET used 11 ms CPU / 695 ms wall. These are individual observations, not percentile
+benchmarks. Captured invocations finished successfully; the browser connection
+failure and Lighthouse navigation error have not yet been reproduced or identified.
+Filtered article views also remain expensive and need CPU monitoring.
+
+The confirmed bug is in the queue contract: cache interception awaits `send()`,
+and the installed stock memory queue resolves only after its self-reference fetch
+finishes (up to its ten-second timeout). Thus stale-while-revalidate blocked the
+visitor on regeneration. The earlier configuration used that queue directly.
+The queue adapter now registers the same regeneration promise with the Worker
+execution context's `waitUntil()` and returns immediately. Native per-isolate
+queue deduplication and the existing 60/240-second freshness bounds remain intact.
+A genuinely expired cache miss after prolonged inactivity still needs rendering;
+this change does not promise instantaneous cold generation or CPU compliance.
+
+Regression coverage now checks that scheduling resolves while regeneration remains
+pending, failed background jobs do not reject the cached response, and a homepage
+past the real 60-second TTL responds in under 1.5 seconds while backend responses
+are deliberately delayed by 3 seconds. It then checks that updated content appears
+on the homepage and archives. This tests response latency as well as freshness.
+
+After redeployment, compare the same requests with:
+
+```sh
+node scripts/check-worker-latency.mjs https://askandexplore.com/
+npx wrangler tail articles-website --env="" --format json
+```
+
+The latency script makes four GETs spanning the refresh interval and prints status,
+cache state, network failures, timings and Cloudflare Ray IDs. It does not measure
+CPU. Use Worker invocation logs for CPU, wall time and outcomes. If Lighthouse or
+a browser still fails, retain its exact network error code and match the timestamp
+and request path to those logs; HTTP 200 probes do not exclude intermittent DNS,
+connection, resource-limit or runtime failures. Do not infer these causes solely
+from a successful deployment log. No live deployment was performed by this fix.
