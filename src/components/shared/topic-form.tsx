@@ -140,7 +140,7 @@ export function TopicForm({ apiUrl }: { apiUrl: string }) {
           Submission doesn’t guarantee publication or a reply.
         </p>
         <Button asChild className={styles.submitButton}>
-          <Link href="/articles">
+          <Link prefetch={false} href="/articles">
             Find your next read
             <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
@@ -320,7 +320,9 @@ export function TopicForm({ apiUrl }: { apiUrl: string }) {
           <span>
             Your suggestion is submitted privately. Please don&apos;t include
             sensitive personal information.{" "}
-            <Link href="/privacy">Privacy Policy</Link>
+            <Link prefetch={false} href="/privacy">
+              Privacy Policy
+            </Link>
           </span>
         </p>
       </div>

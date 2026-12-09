@@ -10,7 +10,7 @@ const event = {
   tags: ["articles", `article:${slug}`],
 };
 
-test("public SSR HTML is complete and uncached, including an arbitrary published slug", async ({
+test("public ISR HTML is complete and alternate-host responses remain no-store", async ({
   request,
 }) => {
   for (const path of [
@@ -154,5 +154,73 @@ test("time-based revalidation discovers backend edits without a webhook", async 
   } finally {
     await control(null);
     await invalidate();
+  }
+});
+
+test("warm HTML hits skip rendering and homepage backend reads", async ({
+  request,
+}) => {
+  test.skip(process.env.WORKERS_TEST !== "1", "OpenNext cache interception");
+  await request.get("/");
+  const stats = async () =>
+    await (
+      await request.post("http://127.0.0.1:4100/__control", { data: {} })
+    ).json();
+  const before = await stats();
+  for (let i = 0; i < 3; i++) {
+    const response = await request.get("/");
+    expect(response.headers()["x-opennext-cache"]).toBe("HIT");
+    expect(response.headers()["set-cookie"]).toBeUndefined();
+    expect(response.headers()["x-robots-tag"]).toContain("noindex");
+  }
+  expect((await stats()).apiReads).toEqual(before.apiReads);
+  await request.get(`/articles/${slug}`);
+  const reads = (await stats()).detailReads;
+  const article = await request.get(`/articles/${slug}`);
+  expect(article.headers()["x-opennext-cache"]).toBe("HIT");
+  // One fresh proxy publication check remains; the page/data cache adds none.
+  expect((await stats()).detailReads - reads).toBe(1);
+});
+
+test("draft and scheduled articles never become successful cached HTML", async ({
+  request,
+}) => {
+  for (const path of ["/articles/draft-reader", "/articles/scheduled-reader"]) {
+    for (let i = 0; i < 2; i++) {
+      const response = await request.get(path);
+      expect(response.status()).toBe(404);
+      expect(response.headers()["cache-control"]).toContain("no-store");
+    }
+  }
+});
+
+test("default archive HTML hits keep canonical URLs and filtered views stay dynamic", async ({
+  request,
+}) => {
+  for (const path of ["/articles", "/category/technology"]) {
+    await request.get(path);
+    const response = await request.get(path);
+    expect(
+      response.status(),
+      `${path} ${JSON.stringify(response.headers())}`,
+    ).toBe(200);
+    if (process.env.WORKERS_TEST === "1")
+      expect(response.headers()["x-opennext-cache"]).toBe("HIT");
+    const html = await response.text();
+    expect(html).toContain(
+      `href="${process.env.WORKERS_TEST === "1" ? "https://askandexplore.com" : "https://ask-explore.test"}${path}"`,
+    );
+    expect(html).not.toMatch(/rel="canonical" href="[^"]*cached-archive/);
+    const filtered = await request.get(`${path}?sort=title`);
+    expect(filtered.status()).toBe(200);
+    expect(filtered.headers()["cache-control"]).toContain("no-store");
+    expect(filtered.headers()["x-opennext-cache"]).not.toBe("HIT");
+  }
+  for (const path of [
+    "/cached-archive/articles",
+    "/cached-archive/category/technology",
+    "/%63ached-archive/articles",
+  ]) {
+    expect((await request.get(path)).status()).toBe(404);
   }
 });

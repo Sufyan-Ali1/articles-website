@@ -48,7 +48,7 @@ export function RecoveryLinks() {
       <h2 id="recovery-title">What would you like to do?</h2>
       <div className={styles.cards}>
         {destinations.map(({ title, description, href, icon: Icon, tone }) => (
-          <Link key={href} href={href} className={styles.card}>
+          <Link prefetch={false} key={href} href={href} className={styles.card}>
             <span className={styles.cardIcon} data-tone={tone}>
               <Icon size={28} strokeWidth={1.8} aria-hidden="true" />
             </span>

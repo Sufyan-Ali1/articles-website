@@ -83,11 +83,14 @@ export const disclaimerPage: LegalPageConfig = {
             terms before sharing information or making a purchase.
           </p>
           <p>
-            See our <Link href="/privacy">Privacy Policy</Link> for information
-            about Google advertising cookies, third-party data use, and
-            personalized advertising choices. If an ad seems misleading or
-            unsafe, use any reporting controls available on the ad or contact us
-            with the page address and details of what you saw.
+            See our{" "}
+            <Link prefetch={false} href="/privacy">
+              Privacy Policy
+            </Link>{" "}
+            for information about Google advertising cookies, third-party data
+            use, and personalized advertising choices. If an ad seems misleading
+            or unsafe, use any reporting controls available on the ad or contact
+            us with the page address and details of what you saw.
           </p>
         </>
       ),
@@ -161,9 +164,14 @@ export const disclaimerPage: LegalPageConfig = {
         <>
           <p>
             For available editorial contact methods, see{" "}
-            <Link href="/contact">Contact</Link>. For information about
-            suggestions and personal data, see the{" "}
-            <Link href="/privacy">Privacy Policy</Link>.
+            <Link prefetch={false} href="/contact">
+              Contact
+            </Link>
+            . For information about suggestions and personal data, see the{" "}
+            <Link prefetch={false} href="/privacy">
+              Privacy Policy
+            </Link>
+            .
           </p>
         </>
       ),

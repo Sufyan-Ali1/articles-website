@@ -123,7 +123,7 @@ export function ContactForm({
           may use the email you provided to follow up.
         </p>
         <Button asChild className={styles.submitButton}>
-          <Link href="/articles">
+          <Link prefetch={false} href="/articles">
             Continue exploring
             <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
@@ -175,8 +175,10 @@ export function ContactForm({
           ) : (
             <>
               For an article idea,{" "}
-              <Link href="/request-article">suggest a topic</Link>. Please try
-              again later for general enquiries.
+              <Link prefetch={false} href="/request-article">
+                suggest a topic
+              </Link>
+              . Please try again later for general enquiries.
             </>
           )}
         </div>
@@ -327,7 +329,9 @@ export function ContactForm({
         <p id="privacy-notice">
           <LockKeyhole size={13} aria-hidden="true" />
           Messages are submitted privately.{" "}
-          <Link href="/privacy">How we use your information</Link>
+          <Link prefetch={false} href="/privacy">
+            How we use your information
+          </Link>
         </p>
       </div>
     </form>

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
 import { ArrowRight, BookOpen, WifiOff, X } from "lucide-react";
 import { SearchSort } from "@/components/search/search-sort";
 import { getClassifications } from "@/lib/api/client";
@@ -90,7 +89,6 @@ export async function ArchiveContent({
   showCategories?: boolean;
   searchPage?: boolean;
 }) {
-  await connection();
   const params = await searchParams;
   const filters = {
     ...parseFilters(params),
@@ -169,6 +167,7 @@ export async function ArchiveContent({
                 ?.filter((topic) => topic !== "all")
                 .map((topic) => (
                   <Link
+                    prefetch={false}
                     key={topic}
                     href={filterUrl(
                       path,
@@ -183,7 +182,6 @@ export async function ArchiveContent({
                       selectedView,
                     )}
                     aria-label={`Remove topic ${searchTopics.find((item) => item.key === topic)?.label || topic}`}
-                    prefetch={false}
                   >
                     {searchTopics.find((item) => item.key === topic)?.label ||
                       topic}

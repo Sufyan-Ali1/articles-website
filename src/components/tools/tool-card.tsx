@@ -15,6 +15,7 @@ export function ToolCard({ tool }: { tool: ToolDefinition }) {
         <p>{tool.description}</p>
         {tool.status === "available" ? (
           <Link
+            prefetch={false}
             className={styles.useTool}
             href={tool.href}
             aria-label={`Use ${tool.name}`}

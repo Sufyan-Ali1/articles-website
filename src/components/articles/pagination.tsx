@@ -21,6 +21,7 @@ export function Pagination({
     <nav className="pagination" aria-label="Article pagination">
       {meta.page > 1 ? (
         <Link
+          prefetch={false}
           className="pagination-direction"
           href={filterUrl(path, filters, meta.page - 1, view)}
         >
@@ -37,6 +38,7 @@ export function Pagination({
               <span className="page-ellipsis">…</span>
             )}
             <Link
+              prefetch={false}
               href={filterUrl(path, filters, page, view)}
               aria-current={page === meta.page ? "page" : undefined}
               aria-label={`Page ${page}`}
@@ -48,6 +50,7 @@ export function Pagination({
       </div>
       {meta.page < meta.pages ? (
         <Link
+          prefetch={false}
           className="pagination-direction"
           href={filterUrl(path, filters, meta.page + 1, view)}
         >

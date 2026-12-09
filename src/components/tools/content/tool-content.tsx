@@ -206,7 +206,7 @@ export function ToolRelatedLinks({
       <ul className={`${styles.grid} ${styles.related}`}>
         {items.map(({ title, description, href, icon: Icon, image }) => (
           <li key={href}>
-            <Link href={href} className={styles.relatedLink}>
+            <Link prefetch={false} href={href} className={styles.relatedLink}>
               {image ? (
                 <Image
                   className={styles.thumbnail}

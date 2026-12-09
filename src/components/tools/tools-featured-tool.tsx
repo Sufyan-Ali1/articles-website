@@ -20,7 +20,7 @@ export function ToolsFeaturedTool({ tool }: { tool: ToolDefinition }) {
       </span>
       <h2 id="featured-tool-heading">{tool.name}</h2>
       <p>{tool.description}</p>
-      <Link href={tool.href} aria-label={`Open ${tool.name}`}>
+      <Link prefetch={false} href={tool.href} aria-label={`Open ${tool.name}`}>
         Open {tool.name}
         <ArrowRight size={17} aria-hidden="true" />
       </Link>

@@ -5,7 +5,7 @@ import styles from "./tools.module.css";
 export function ToolsBreadcrumb() {
   return (
     <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-      <Link href="/">
+      <Link prefetch={false} href="/">
         <House size={16} aria-hidden="true" />
         Home
       </Link>
@@ -36,7 +36,7 @@ export function ToolSuggestion() {
         <h2>Have a tool in mind?</h2>
         <p>Let us know what you&apos;d like to see on Ask &amp; Explore.</p>
       </div>
-      <Link href="/contact">
+      <Link prefetch={false} href="/contact">
         Suggest a tool
         <ArrowRight size={18} aria-hidden="true" />
       </Link>
@@ -50,8 +50,11 @@ export function ToolsPrivacyNotice() {
       <Info size={17} aria-hidden="true" />
       <span>
         Tool availability, features, and how your data is processed may vary by
-        tool. Please see our <Link href="/privacy">Privacy Policy</Link> for
-        more details.
+        tool. Please see our{" "}
+        <Link prefetch={false} href="/privacy">
+          Privacy Policy
+        </Link>{" "}
+        for more details.
       </span>
     </p>
   );

@@ -54,7 +54,7 @@ export function EditorialPage({
                 </a>
               ))}
             </nav>
-            <Link className="text-link" href="/contact">
+            <Link prefetch={false} className="text-link" href="/contact">
               Have a question?
               <ArrowUpRight size={16} />
             </Link>
@@ -69,9 +69,15 @@ export function EditorialPage({
             {content}
             <div className="document-related">
               <span className="eyebrow">More context</span>
-              <Link href="/privacy">Privacy</Link>
-              <Link href="/terms">Terms of use</Link>
-              <Link href="/disclaimer">Editorial disclosures</Link>
+              <Link prefetch={false} href="/privacy">
+                Privacy
+              </Link>
+              <Link prefetch={false} href="/terms">
+                Terms of use
+              </Link>
+              <Link prefetch={false} href="/disclaimer">
+                Editorial disclosures
+              </Link>
             </div>
           </article>
         </div>
@@ -82,7 +88,11 @@ export function EditorialPage({
             <BrandMark />
             <h2>Good questions open new doors.</h2>
             <p>Help shape what we explore next.</p>
-            <Link href="/request-article" className="text-link">
+            <Link
+              prefetch={false}
+              href="/request-article"
+              className="text-link"
+            >
               Suggest a topic
               <ArrowUpRight size={16} />
             </Link>

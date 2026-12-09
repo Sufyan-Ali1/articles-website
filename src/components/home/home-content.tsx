@@ -222,7 +222,7 @@ function SectionHeading({
         </h2>
         <p>{description}</p>
       </div>
-      <Link href={href}>
+      <Link prefetch={false} href={href}>
         {label}
         <ArrowRight size={16} />
       </Link>
@@ -235,7 +235,7 @@ function SectionEmpty({ children }: { children: string }) {
     <div className={styles.sectionEmpty}>
       <BookOpen size={26} strokeWidth={1.5} />
       <p>{children}</p>
-      <Link href="/articles">
+      <Link prefetch={false} href="/articles">
         Explore published articles
         <ArrowRight size={15} />
       </Link>
@@ -263,7 +263,11 @@ function Hero({ article }: { article?: ArticleSummary }) {
           articles. Ask &amp; Explore helps you understand your options, compare
           important details, and find useful answers to everyday questions.
         </p>
-        <Link href="/articles" className={styles.primaryButton}>
+        <Link
+          prefetch={false}
+          href="/articles"
+          className={styles.primaryButton}
+        >
           Explore Latest Articles
           <ArrowRight size={19} />
         </Link>
@@ -320,7 +324,11 @@ export function HomeCallsToAction() {
             Looking for a helpful explanation or comparison? Suggest a topic you
             would like Ask &amp; Explore to cover in a future article.
           </p>
-          <Link href="/request-article" className={styles.outlineButton}>
+          <Link
+            prefetch={false}
+            href="/request-article"
+            className={styles.outlineButton}
+          >
             Suggest a Topic
             <ArrowRight size={16} />
           </Link>
@@ -371,10 +379,17 @@ export async function HomeContent() {
   ] = await Promise.allSettled([
     getArticles({ is_featured: true, page_size: 8 }),
     getArticles({ page_size: 24 }),
-    getArticles({ sort: "-view_count", page_size: 24 }),
+    // At most ten stories precede this section; thirteen candidates retain
+    // three distinct popular choices without decoding twenty-four summaries.
+    getArticles({ sort: "-view_count", page_size: 13 }),
     getClassifications("categories"),
     getClassifications("article-types"),
   ]);
+  // Failed fetches must fail regeneration, preserving the last successful page
+  // rather than persisting an unavailable/partial homepage as successful HTML.
+  for (const result of [featuredResult, latestResult, popularResult]) {
+    if (result.status === "rejected") throw result.reason;
+  }
   const latest =
     latestResult.status === "fulfilled" ? latestResult.value.data : [];
   const featured =
@@ -395,6 +410,9 @@ export async function HomeContent() {
           ),
       )
     : [];
+  for (const result of guideResults) {
+    if (result.status === "rejected") throw result.reason;
+  }
   const guides = [
     ...guideResults.flatMap((result) =>
       result.status === "fulfilled" ? result.value.data : [],
@@ -428,7 +446,12 @@ export async function HomeContent() {
               {topics
                 .slice(0, 5)
                 .map(({ name, href, icon: Icon, shortDescription, tone }) => (
-                  <Link key={href} href={href} data-tone={tone}>
+                  <Link
+                    prefetch={false}
+                    key={href}
+                    href={href}
+                    data-tone={tone}
+                  >
                     <span className={styles.stripIcon} aria-hidden="true">
                       <Icon size={23} strokeWidth={1.8} />
                     </span>
@@ -461,6 +484,7 @@ export async function HomeContent() {
             <div className={styles.categoryGrid}>
               {topics.map(({ name, href, description, icon: Icon, tone }) => (
                 <Link
+                  prefetch={false}
                   key={href}
                   href={href}
                   className={styles.categoryCard}

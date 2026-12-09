@@ -70,7 +70,7 @@ export async function POST(request: Request) {
     // All backend events affect public classifications/listings; no category slugs are supplied.
     for (const tag of ["articles", "categories", "tags", "article-types"])
       revalidateTag(tag, { expire: 0 });
-    revalidatePath("/");
+    revalidatePath("/", "layout");
     revalidatePath("/articles");
     revalidatePath("/search");
     revalidatePath("/categories");

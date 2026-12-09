@@ -28,11 +28,17 @@ export function MobileMenu({ children }: { children?: React.ReactNode }) {
           }}
         >
           <span className="menu-group-label">Read & discover</span>
-          <Link href="/">Home</Link>
-          <Link href="/articles">Articles</Link>
+          <Link prefetch={false} href="/">
+            Home
+          </Link>
+          <Link prefetch={false} href="/articles">
+            Articles
+          </Link>
           <div className={styles.mobileCategories}>
             <div className={styles.mobileCategoryHeading}>
-              <Link href="/categories">Categories</Link>
+              <Link prefetch={false} href="/categories">
+                Categories
+              </Link>
               <button
                 type="button"
                 aria-label="Toggle category dropdown"
@@ -52,14 +58,24 @@ export function MobileMenu({ children }: { children?: React.ReactNode }) {
               </div>
             )}
           </div>
-          <Link href="/tools">Tools</Link>
-          <Link href="/about">About</Link>
-          <Link href="/search">Search</Link>
+          <Link prefetch={false} href="/tools">
+            Tools
+          </Link>
+          <Link prefetch={false} href="/about">
+            About
+          </Link>
+          <Link prefetch={false} href="/search">
+            Search
+          </Link>
           <span className="menu-group-label">The publication</span>
-          <Link href="/contact">Contact</Link>
-          <Link href="/disclaimer">Editorial disclosures</Link>
+          <Link prefetch={false} href="/contact">
+            Contact
+          </Link>
+          <Link prefetch={false} href="/disclaimer">
+            Editorial disclosures
+          </Link>
           <span className="menu-group-label">Have a question?</span>
-          <Link href="/request-article" className="text-blue">
+          <Link prefetch={false} href="/request-article" className="text-blue">
             Request a Topic <ArrowUpRight size={20} />
           </Link>
         </nav>

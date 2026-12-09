@@ -58,7 +58,7 @@ export function AboutIntroduction() {
         <p>
           You can also learn about the people and publishing approach behind our
           articles through our{" "}
-          <Link href="/authors/editorial-team">
+          <Link prefetch={false} href="/authors/editorial-team">
             Ask &amp; Explore Editorial Team profile
           </Link>
           .

@@ -113,7 +113,11 @@ export function Filters({
           filters.category ||
           filters.article_type ||
           filters.sort !== "-published_at") && (
-          <Link href={filterUrl(path, {}, 1, view)} className="clear-filters">
+          <Link
+            prefetch={false}
+            href={filterUrl(path, {}, 1, view)}
+            className="clear-filters"
+          >
             Reset
           </Link>
         )}

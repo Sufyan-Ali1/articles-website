@@ -9,40 +9,44 @@ import { Brand } from "@/components/shared/brand";
 import styles from "./footer.module.css";
 
 async function FooterTopics() {
-  const [categoriesResult, typesResult] = await Promise.allSettled([
+  const [categoryItems, typeItems] = await Promise.all([
     getClassifications("categories"),
     getClassifications("article-types"),
   ]);
-  const categories =
-    categoriesResult.status === "fulfilled"
-      ? categoriesResult.value
-          .filter((category) => category.is_active && !category.parent_id)
-          .slice(0, 3)
-      : [];
-  const types =
-    typesResult.status === "fulfilled"
-      ? typesResult.value
-          .filter(
-            (type) =>
-              type.is_active &&
-              /review|guide|tutorial/i.test(`${type.name} ${type.slug}`),
-          )
-          .slice(0, 2)
-      : [];
+  const categories = categoryItems
+    .filter((category) => category.is_active && !category.parent_id)
+    .slice(0, 3);
+  const types = typeItems
+    .filter(
+      (type) =>
+        type.is_active &&
+        /review|guide|tutorial/i.test(`${type.name} ${type.slug}`),
+    )
+    .slice(0, 2);
   return (
     <>
       {categories.map((category) => (
-        <Link key={category.id} href={`/category/${category.slug}`}>
+        <Link
+          prefetch={false}
+          key={category.id}
+          href={`/category/${category.slug}`}
+        >
           {category.name}
         </Link>
       ))}
       {types.map((type) => (
-        <Link key={type.id} href={`/articles?article_type=${type.slug}`}>
+        <Link
+          prefetch={false}
+          key={type.id}
+          href={`/articles?article_type=${type.slug}`}
+        >
           {type.name}
         </Link>
       ))}
       {!categories.length && !types.length && (
-        <Link href="/categories">Explore all topics</Link>
+        <Link prefetch={false} href="/categories">
+          Explore all topics
+        </Link>
       )}
     </>
   );
@@ -57,6 +61,7 @@ export function Footer() {
         <div className={styles.columns}>
           <div className={styles.brandColumn}>
             <Link
+              prefetch={false}
               href="/"
               className={styles.brand}
               aria-label="Ask and Explore home"
@@ -75,6 +80,7 @@ export function Footer() {
               aria-label="More from Ask and Explore"
             >
               <Link
+                prefetch={false}
                 href="/about"
                 aria-label="About the publication"
                 title="About the publication"
@@ -82,6 +88,7 @@ export function Footer() {
                 <BookOpen size={16} />
               </Link>
               <Link
+                prefetch={false}
                 href="/contact"
                 aria-label="Contact Ask and Explore"
                 title="Contact Ask and Explore"
@@ -89,6 +96,7 @@ export function Footer() {
                 <Mail size={16} />
               </Link>
               <Link
+                prefetch={false}
                 href="/search"
                 aria-label="Search the publication"
                 title="Search the publication"
@@ -96,6 +104,7 @@ export function Footer() {
                 <Search size={16} />
               </Link>
               <Link
+                prefetch={false}
                 href="/request-article"
                 aria-label="Request an article"
                 title="Request an article"
@@ -106,16 +115,30 @@ export function Footer() {
           </div>
           <nav className={styles.linkColumn} aria-label="Footer quick links">
             <h2>Quick Links</h2>
-            <Link href="/">Home</Link>
-            <Link href="/articles">All Articles</Link>
-            <Link href="/categories">Categories</Link>
-            <Link href="/tools">Tools</Link>
-            <Link href="/contact">Contact</Link>
+            <Link prefetch={false} href="/">
+              Home
+            </Link>
+            <Link prefetch={false} href="/articles">
+              All Articles
+            </Link>
+            <Link prefetch={false} href="/categories">
+              Categories
+            </Link>
+            <Link prefetch={false} href="/tools">
+              Tools
+            </Link>
+            <Link prefetch={false} href="/contact">
+              Contact
+            </Link>
           </nav>
           <nav className={styles.linkColumn} aria-label="Footer popular topics">
             <h2>Explore Topics</h2>
             <Suspense
-              fallback={<Link href="/categories">Explore all topics</Link>}
+              fallback={
+                <Link prefetch={false} href="/categories">
+                  Explore all topics
+                </Link>
+              }
             >
               <FooterTopics />
             </Suspense>
@@ -137,13 +160,25 @@ export function Footer() {
             {site.name}. All rights reserved.
           </span>
           <nav aria-label="Footer legal links">
-            <Link href="/about">About</Link>
-            <Link href="/authors/editorial-team">Editorial Team</Link>
-            <Link href="/privacy">Privacy</Link>
+            <Link prefetch={false} href="/about">
+              About
+            </Link>
+            <Link prefetch={false} href="/authors/editorial-team">
+              Editorial Team
+            </Link>
+            <Link prefetch={false} href="/privacy">
+              Privacy
+            </Link>
             <CookieSettingsButton />
-            <Link href="/terms">Terms</Link>
-            <Link href="/disclaimer">Disclosures</Link>
-            <Link href="/contact">Contact</Link>
+            <Link prefetch={false} href="/terms">
+              Terms
+            </Link>
+            <Link prefetch={false} href="/disclaimer">
+              Disclosures
+            </Link>
+            <Link prefetch={false} href="/contact">
+              Contact
+            </Link>
           </nav>
         </div>
       </div>

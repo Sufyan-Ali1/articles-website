@@ -3,8 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { backendHeaders } from "@/lib/api/backend-auth";
 import { configuredApiUrl } from "@/lib/security/urls";
 import { readBoundedJson } from "@/lib/security/read-json";
-import { MetaSchema, ClassificationResponseSchema } from "@/lib/api/schemas";
 import { parseFilters, type SearchParams } from "@/lib/utils/filters";
+import { isPublishedArticle } from "@/lib/utils/article-publication";
 import { reportApiFailure } from "@/lib/api/diagnostics";
 
 function missing(request: NextRequest) {
@@ -32,6 +32,18 @@ async function inspect(path: string) {
 
 export async function proxy(request: NextRequest) {
   const startedAt = Date.now();
+  if (request.nextUrl.pathname.startsWith("/cached-archive/")) {
+    // OpenNext's self-reference queue regenerates the internal route with the
+    // build's secret Next prerender token. Public requests cannot use this path.
+    if (
+      request.method === "HEAD" &&
+      process.env.NEXT_PREVIEW_MODE_ID &&
+      request.headers.get("x-prerender-revalidate") ===
+        process.env.NEXT_PREVIEW_MODE_ID
+    )
+      return NextResponse.next();
+    return missing(request);
+  }
   if (nonProductionHostname(request.nextUrl.hostname)) {
     const response = NextResponse.next();
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -43,12 +55,36 @@ export async function proxy(request: NextRequest) {
       )
     )
       return response;
-    const result = await inspectContent(request, startedAt);
+    const result = cachePublicArchive(
+      request,
+      await inspectContent(request, startedAt),
+    );
     result.headers.set("X-Robots-Tag", "noindex, nofollow");
     result.headers.set("Cache-Control", "private, no-store");
     return result;
   }
-  return inspectContent(request, startedAt);
+  return cachePublicArchive(request, await inspectContent(request, startedAt));
+}
+
+// Next cannot statically render a route that reads searchParams. Route only
+// unfiltered archives to the same UI with fixed params; filtered/paged views
+// continue through the request-time route. The browser URL/canonical stay public.
+function cachePublicArchive(request: NextRequest, response: NextResponse) {
+  if (
+    !response.headers.has("x-middleware-next") ||
+    !["GET", "HEAD"].includes(request.method)
+  )
+    return response;
+  if ([...request.nextUrl.searchParams.keys()].some((key) => key !== "_rsc"))
+    return response;
+  if (!/^\/(?:articles|category\/[^/]+)$/.test(request.nextUrl.pathname))
+    return response;
+  // NextURL normalizes loopback hosts to localhost. Preserve the actual Host
+  // so OpenNext recognizes this as an internal rewrite during local preview.
+  const target = new URL(request.url);
+  target.host = request.headers.get("host") || target.host;
+  target.pathname = `/cached-archive${request.nextUrl.pathname}`;
+  return NextResponse.rewrite(target);
 }
 
 async function inspectContent(request: NextRequest, startedAt: number) {
@@ -56,6 +92,8 @@ async function inspectContent(request: NextRequest, startedAt: number) {
   const match = /^\/(articles|category)\/([^/]+)$/.exec(
     request.nextUrl.pathname,
   );
+  if (!match && request.nextUrl.pathname !== "/articles")
+    return NextResponse.next();
   const article = match?.[1] === "articles";
   const category = match?.[1] === "category" ? match[2] : undefined;
   try {
@@ -73,14 +111,26 @@ async function inspectContent(request: NextRequest, startedAt: number) {
         await response.body?.cancel();
         return missing(request);
       }
-      if (response?.ok && category) {
-        const body = (await readBoundedJson(response, 256 * 1024)) as {
-          data?: unknown;
+      if (response?.ok && article) {
+        // A successful API response can still describe a draft or scheduled story.
+        // Check publication before serving previously generated HTML.
+        const body = (await readBoundedJson(response)) as {
+          data?: { published_at?: unknown };
         };
-        const item = ClassificationResponseSchema.safeParse(body.data);
-        if (item.success && !item.data.is_active) return missing(request);
+        if (
+          body.data &&
+          (body.data.published_at === null ||
+            typeof body.data.published_at === "string") &&
+          !isPublishedArticle({ published_at: body.data.published_at })
+        )
+          return missing(request);
+      } else if (response?.ok && category) {
+        const body = (await readBoundedJson(response, 256 * 1024)) as {
+          data?: { is_active?: unknown };
+        };
+        if (body.data?.is_active === false) return missing(request);
       } else {
-        // Article existence needs only the status, not another full body read.
+        // Do not decode unsuccessful upstream responses.
         await response?.body?.cancel();
       }
     }
@@ -104,12 +154,14 @@ async function inspectContent(request: NextRequest, startedAt: number) {
         const response = await inspect(`articles?${query}`);
         if (response?.ok) {
           const body = (await readBoundedJson(response, 256 * 1024)) as {
-            meta?: unknown;
+            meta?: { total?: unknown };
           };
-          const meta = MetaSchema.safeParse(body.meta);
+          const total = body.meta?.total;
           if (
-            meta.success &&
-            filters.page! > Math.max(1, Math.ceil(meta.data.total / 12))
+            typeof total === "number" &&
+            Number.isSafeInteger(total) &&
+            total >= 0 &&
+            filters.page! > Math.max(1, Math.ceil(total / 12))
           )
             return missing(request);
         } else {
@@ -127,6 +179,7 @@ async function inspectContent(request: NextRequest, startedAt: number) {
 
 export const config = {
   matcher: [
+    "/cached-archive/:path*",
     "/articles",
     "/articles/:slug",
     "/category/:slug",

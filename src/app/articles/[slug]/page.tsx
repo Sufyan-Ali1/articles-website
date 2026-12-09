@@ -26,6 +26,11 @@ import { ReaderActions } from "@/components/articles/reader-actions";
 import { RelatedArticlesPanel } from "@/components/articles/related-articles";
 import { ReaderSkeleton } from "@/components/articles/reader-skeleton";
 import styles from "@/components/articles/reading-layout.module.css";
+// Generate published article HTML on first access, without enumerating the catalog.
+export function generateStaticParams() {
+  return [];
+}
+
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
@@ -132,7 +137,7 @@ async function ArticleBody({ slug }: { slug: string }) {
             {body.sponsored && (
               <aside className="affiliate-note">
                 This article contains links marked as sponsored.{" "}
-                <Link href="/disclaimer">
+                <Link prefetch={false} href="/disclaimer">
                   Read our editorial and affiliate disclosures.
                 </Link>
               </aside>
@@ -148,6 +153,7 @@ async function ArticleBody({ slug }: { slug: string }) {
                 <nav className="article-tags" aria-label="Article tags">
                   {tags.map((tag) => (
                     <Link
+                      prefetch={false}
                       key={tag.id}
                       href={`/articles?${new URLSearchParams({ tag: tag.slug })}`}
                     >
@@ -159,6 +165,7 @@ async function ArticleBody({ slug }: { slug: string }) {
               <div className="article-end-actions">
                 <ShareActions title={article.title} />
                 <Link
+                  prefetch={false}
                   className="correction-link"
                   href={`/contact?${new URLSearchParams({ reason: "correction", article: new URL(`/articles/${article.slug}`, site.url).href })}`}
                 >

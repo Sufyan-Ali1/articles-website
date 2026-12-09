@@ -1,7 +1,6 @@
 import { safeJsonLd } from "@/lib/seo/metadata";
 import { pageStructuredData } from "@/lib/seo/structured-data";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { classificationCopy } from "@/lib/content/site-copy";
 import { getClassification } from "@/lib/api/client";
 import { orNotFound } from "@/lib/api/not-found";
@@ -20,7 +19,6 @@ export async function ClassificationArchive({
   searchParams: Promise<SearchParams>;
   kind: "category" | "tag";
 }) {
-  await connection();
   const { slug } = await params;
   const item = await orNotFound(
     getClassification(kind === "category" ? "categories" : "tags", slug),

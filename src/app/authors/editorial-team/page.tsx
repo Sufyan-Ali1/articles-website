@@ -95,7 +95,12 @@ async function Topics() {
             : `/search?search=${encodeURIComponent(name)}`;
         return (
           <li key={name} data-tone={name}>
-            <Link className={styles.topicLink} href={href} aria-label={name}>
+            <Link
+              prefetch={false}
+              className={styles.topicLink}
+              href={href}
+              aria-label={name}
+            >
               <TopicIcon index={index} />
               <h3>{name}</h3>
               <p>{description}</p>
@@ -126,7 +131,10 @@ async function LatestArticles() {
   ) : (
     <p>
       No articles are currently attributed to the Editorial Team.{" "}
-      <Link href="/articles">Browse all articles</Link>.
+      <Link prefetch={false} href="/articles">
+        Browse all articles
+      </Link>
+      .
     </p>
   );
 }

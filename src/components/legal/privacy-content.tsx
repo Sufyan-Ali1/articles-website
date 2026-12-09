@@ -315,16 +315,19 @@ export const privacySections: LegalSection[] = [
       <>
         <p>
           Available public contact methods are listed on the{" "}
-          <Link href="/contact">Contact page</Link>. Use an available contact
-          method to request access, correction, deletion, or removal of your
-          subscription, or to raise a privacy concern. Depending on your
-          location, you may also have rights to restrict or object to
-          processing, receive a copy of your data, withdraw consent, or complain
-          to a data protection authority. We may need information to verify a
-          request before acting on it. Some records may need to be retained to
-          meet legal obligations or protect against abuse. Rights and any
-          exceptions depend on applicable law. For data held independently by an
-          advertising provider, use that provider’s privacy controls as well.
+          <Link prefetch={false} href="/contact">
+            Contact page
+          </Link>
+          . Use an available contact method to request access, correction,
+          deletion, or removal of your subscription, or to raise a privacy
+          concern. Depending on your location, you may also have rights to
+          restrict or object to processing, receive a copy of your data,
+          withdraw consent, or complain to a data protection authority. We may
+          need information to verify a request before acting on it. Some records
+          may need to be retained to meet legal obligations or protect against
+          abuse. Rights and any exceptions depend on applicable law. For data
+          held independently by an advertising provider, use that provider’s
+          privacy controls as well.
         </p>
       </>
     ),

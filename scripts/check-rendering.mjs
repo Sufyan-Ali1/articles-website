@@ -6,15 +6,22 @@ const manifest = JSON.parse(
 for (const path of [
   "/",
   "/categories",
-  "/articles",
-  "/search",
-  "/sitemap.xml",
+  "/about",
+  "/privacy",
+  "/cached-archive/articles",
 ]) {
+  assert(manifest.routes[path], `${path}: public HTML must be prerendered`);
+  assert.equal(manifest.routes[path].initialRevalidateSeconds, 60);
+}
+for (const path of ["/articles", "/search", "/category/[slug]"]) {
   assert(
     !manifest.routes[path],
-    `${path}: must render per request to enforce data freshness`,
+    `${path}: query-dependent content must stay dynamic`,
   );
 }
-console.log(
-  "Public content uses request-time rendering; verify complete HTML with the E2E suite.",
+assert.equal(manifest.dynamicRoutes["/articles/[slug]"].fallback, null);
+assert.equal(
+  manifest.dynamicRoutes["/cached-archive/category/[slug]"].fallback,
+  null,
 );
+console.log("Public HTML uses ISR; query-dependent archives stay dynamic.");

@@ -63,7 +63,11 @@ export function EditorialPrinciples() {
           </article>
         ))}
       </div>
-      <Link className={styles.disclosureLink} href="/disclaimer">
+      <Link
+        prefetch={false}
+        className={styles.disclosureLink}
+        href="/disclaimer"
+      >
         Read Our Editorial &amp; Affiliate Disclosures{" "}
         <ArrowUpRight size={15} aria-hidden="true" />
       </Link>

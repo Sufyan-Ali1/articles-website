@@ -1,6 +1,5 @@
 import { FormsApiProvider } from "@/components/shared/forms-api-provider";
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { TrafficTracker } from "@/components/analytics/traffic-tracker";
 import { ClarityConsent } from "@/components/analytics/clarity-consent";
 import type { Metadata } from "next";
@@ -45,13 +44,14 @@ export const metadata: Metadata = {
   applicationName: site.name,
   robots: { index: isIndexable, follow: true },
 };
-export default async function RootLayout({
+// Public HTML is regenerated at most once a minute; request APIs still opt routes out.
+export const revalidate = 60;
+
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  // HTML is rendered per request; only validated public data is persisted.
-  await connection();
   return (
     <html
       lang="en"

@@ -100,3 +100,114 @@ describe("alternate host indexing guards", () => {
     expect(result.headers.get("x-robots-tag")).toContain("noindex");
   });
 });
+
+describe("proxy work boundaries", () => {
+  it("does not inspect pagination on unrelated preview routes", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const response = await proxy(
+      new NextRequest("https://worker.account.workers.dev/about?page=500"),
+    );
+    expect(response.headers.get("x-robots-tag")).toContain("noindex");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("rejects malformed slugs without contacting the backend", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    expect(
+      (await proxy(new NextRequest("https://site.test/articles/UPPERCASE")))
+        .status,
+    ).toBe(404);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("rejects draft and scheduled content even if the API returns 200", async () => {
+    for (const published_at of [null, "2999-01-01T00:00:00Z"]) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(Response.json({ data: { published_at } })),
+      );
+      expect(
+        (await proxy(new NextRequest("https://site.test/articles/a-story")))
+          .status,
+      ).toBe(404);
+    }
+  });
+  it("ignores invalid pagination totals rather than making false 404s", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json({ meta: { total: -1 } })),
+    );
+    expect(
+      (
+        await proxy(new NextRequest("https://site.test/articles?page=2"))
+      ).headers.get("x-middleware-next"),
+    ).toBe("1");
+  });
+});
+
+describe("public archive HTML rewrites", () => {
+  it("caches default archives while keeping filters dynamic", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(Response.json({ data: { is_active: true } })),
+      ),
+    );
+    for (const path of ["/articles", "/category/technology"]) {
+      const response = await proxy(new NextRequest(`https://site.test${path}`));
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        `https://site.test/cached-archive${path}`,
+      );
+      const filtered = await proxy(
+        new NextRequest(`https://site.test${path}?sort=title`),
+      );
+      expect(filtered.headers.get("x-middleware-next")).toBe("1");
+    }
+  });
+  it("blocks direct internal routes before any backend call", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    expect(
+      (
+        await proxy(
+          new NextRequest("https://site.test/cached-archive/articles"),
+        )
+      ).status,
+    ).toBe(404);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("keeps alternate host noindex and no-store on rewritten archives", async () => {
+    const response = await proxy(
+      new NextRequest("https://worker.account.workers.dev/articles"),
+    );
+    expect(response.headers.get("x-middleware-rewrite")).toContain(
+      "/cached-archive/articles",
+    );
+    expect(response.headers.get("x-robots-tag")).toContain("noindex");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+});
+
+describe("internal archive regeneration", () => {
+  it("accepts only authenticated HEAD regeneration requests", async () => {
+    vi.stubEnv("NEXT_PREVIEW_MODE_ID", "build-only-prerender-token");
+    const url = "https://site.test/cached-archive/articles";
+    const headers = { "x-prerender-revalidate": "build-only-prerender-token" };
+    expect(
+      (
+        await proxy(new NextRequest(url, { method: "HEAD", headers }))
+      ).headers.get("x-middleware-next"),
+    ).toBe("1");
+    expect((await proxy(new NextRequest(url, { headers }))).status).toBe(404);
+    expect(
+      (
+        await proxy(
+          new NextRequest(url, {
+            method: "HEAD",
+            headers: { "x-prerender-revalidate": "wrong" },
+          }),
+        )
+      ).status,
+    ).toBe(404);
+  });
+});

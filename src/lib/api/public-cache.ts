@@ -13,7 +13,12 @@ export async function publicData<T>(
 ): Promise<T> {
   const read = unstable_cache(
     async () => ({ value: await load(), generatedAt: Date.now() }),
-    ["public-data-v1", process.env.API_BASE_URL || "", ...key],
+    [
+      "public-data-v2",
+      process.env.DEPLOYMENT_ENV || "",
+      process.env.API_BASE_URL || "",
+      ...key,
+    ],
     { revalidate: PUBLIC_REVALIDATE_SECONDS, tags },
   );
   const entry = await read();

@@ -215,13 +215,20 @@ export function EditorialProfile({
               multiple writers contributed to every article.
             </p>
             <p>
-              Learn more <Link href="/about">about Ask &amp; Explore</Link>.
+              Learn more{" "}
+              <Link prefetch={false} href="/about">
+                about Ask &amp; Explore
+              </Link>
+              .
             </p>
             <p>
               Ask &amp; Explore is operated by <strong>Sufyan Ali</strong>, who
               manages the website and its editorial direction. For questions,
               feedback, or corrections, please visit our{" "}
-              <Link href="/contact">Contact page</Link>.
+              <Link prefetch={false} href="/contact">
+                Contact page
+              </Link>
+              .
             </p>
           </div>
           <Art name="about" />
@@ -309,7 +316,7 @@ export function EditorialProfile({
               possible.
             </p>
           </div>
-          <Link className={styles.button} href="/contact">
+          <Link prefetch={false} className={styles.button} href="/contact">
             Contact Us <ArrowRight size={17} aria-hidden="true" />
           </Link>
           {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
@@ -354,7 +361,7 @@ export function EditorialProfile({
             </ul>
             <p>
               For more information, read our{" "}
-              <Link href="/disclaimer">
+              <Link prefetch={false} href="/disclaimer">
                 Editorial &amp; Affiliate Disclosures
               </Link>
               .
@@ -456,9 +463,12 @@ export function EditorialProfile({
                   [
                     "How can I report an error or suggest a correction?",
                     <>
-                      Visit our <Link href="/contact">Contact page</Link>,
-                      select the correction option, and provide the article URL,
-                      the specific issue, and supporting information where
+                      Visit our{" "}
+                      <Link prefetch={false} href="/contact">
+                        Contact page
+                      </Link>
+                      , select the correction option, and provide the article
+                      URL, the specific issue, and supporting information where
                       possible.
                     </>,
                   ],
@@ -478,7 +488,7 @@ export function EditorialProfile({
                 understand important differences, and make decisions based on
                 your own needs.
               </p>
-              <Link href="/contact">
+              <Link prefetch={false} href="/contact">
                 Suggest a Correction <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </aside>
@@ -492,7 +502,7 @@ export function EditorialProfile({
               comparisons, digital safety guides, lifestyle advice, and travel
               information.
             </Heading>
-            <Link href="/articles">
+            <Link prefetch={false} href="/articles">
               View All Articles <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
@@ -508,7 +518,7 @@ export function EditorialProfile({
                 answers to your next question or decision.
               </p>
             </div>
-            <Link className={styles.button} href="/articles">
+            <Link prefetch={false} className={styles.button} href="/articles">
               Browse All Articles <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>

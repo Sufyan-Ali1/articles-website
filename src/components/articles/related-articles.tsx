@@ -23,7 +23,7 @@ function RelatedArticlesShell({
     <ReadingPanel
       side="related"
       action={
-        <Link href="/articles" className={styles.seeAll}>
+        <Link prefetch={false} href="/articles" className={styles.seeAll}>
           See all <ArrowRight size={13} />
         </Link>
       }
@@ -116,8 +116,10 @@ async function RelatedArticles({ article }: { article: ArticleSummary }) {
     return (
       <p className={styles.relatedEmpty}>
         More stories are on their way.{" "}
-        <Link href="/articles">Explore all articles</Link> to find your next
-        read.
+        <Link prefetch={false} href="/articles">
+          Explore all articles
+        </Link>{" "}
+        to find your next read.
       </p>
     );
   return (
@@ -150,7 +152,7 @@ async function RelatedArticles({ article }: { article: ArticleSummary }) {
           </Link>
         ))}
       </div>
-      <Link href="/articles" className={styles.relatedBrowse}>
+      <Link prefetch={false} href="/articles" className={styles.relatedBrowse}>
         View all articles <ArrowRight size={13} />
       </Link>
     </>

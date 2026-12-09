@@ -17,7 +17,11 @@ export function AboutExploreCta() {
           explanations, comparisons, and practical guidance that fit your
           question.
         </p>
-        <Link href="/articles" className={styles.primaryButton}>
+        <Link
+          prefetch={false}
+          href="/articles"
+          className={styles.primaryButton}
+        >
           Explore All Articles <ArrowRight size={18} aria-hidden="true" />
         </Link>
       </div>

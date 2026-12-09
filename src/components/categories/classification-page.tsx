@@ -49,7 +49,11 @@ export async function ClassificationPage({
         {children.length > 0 && (
           <nav className="category-children" aria-label="Subcategories">
             {children.map((child) => (
-              <Link href={`/category/${child.slug}`} key={child.id}>
+              <Link
+                prefetch={false}
+                href={`/category/${child.slug}`}
+                key={child.id}
+              >
                 {child.name} ↗
               </Link>
             ))}

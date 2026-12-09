@@ -301,6 +301,8 @@ test("production Google tag initializes once and is disabled before entering a Q
     route.fulfill({ contentType: "application/javascript", body: "" }),
   );
   await page.goto("https://askandexplore.com/about");
+  // Analytics requires consent; a new browser context has none.
+  await page.getByRole("button", { name: "Accept all", exact: true }).click();
   await expect.poll(() => loads).toBe(1);
   const configs = () =>
     page.evaluate(
@@ -328,4 +330,27 @@ test("production Google tag initializes once and is disabled before entering a Q
   ).toBe(true);
   expect(loads).toBe(1);
   expect(await configs()).toBe(1);
+});
+
+test("public navigation does not issue speculative prefetch requests", async ({
+  page,
+}) => {
+  const prefetches: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.headers()["next-router-prefetch"] ||
+      request.headers()["next-router-segment-prefetch"]
+    )
+      prefetches.push(request.url());
+  });
+  await page.goto("/");
+  await expect(page.locator("main h1")).toBeVisible();
+  await page
+    .locator(".site-header")
+    .getByRole("link", { name: "Articles", exact: true })
+    .hover();
+  await page.locator(".site-footer").scrollIntoViewIfNeeded();
+  // Exercise both viewport and hover triggers after hydration has settled.
+  await page.waitForTimeout(500);
+  expect(prefetches).toEqual([]);
 });

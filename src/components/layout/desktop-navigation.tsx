@@ -21,7 +21,11 @@ export function NavLink({
         path.startsWith(`${target}/`))) &&
     (!type || params.get("article_type") === type);
   return (
-    <Link href={href} aria-current={active ? "page" : undefined}>
+    <Link
+      prefetch={false}
+      href={href}
+      aria-current={active ? "page" : undefined}
+    >
       {children}
     </Link>
   );
@@ -69,6 +73,7 @@ export function DesktopNavigation({ children }: { children: ReactNode }) {
         }}
       >
         <Link
+          prefetch={false}
           href="/categories"
           ref={trigger}
           aria-expanded={open}

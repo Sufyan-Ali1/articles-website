@@ -97,6 +97,7 @@ function TopicSection({ hrefs = [] }: { hrefs?: string[] }) {
         {topics.map(
           ({ title, description, icon: Icon, image, alt, tone }, index) => (
             <Link
+              prefetch={false}
               key={title}
               href={
                 hrefs[index] || `/search?search=${encodeURIComponent(title)}`

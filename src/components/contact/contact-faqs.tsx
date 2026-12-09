@@ -8,7 +8,10 @@ const faqs = [
     title: "Can I suggest a topic?",
     text: (
       <>
-        Yes. Use our <Link href="/request-article">Request an Article</Link>{" "}
+        Yes. Use our{" "}
+        <Link prefetch={false} href="/request-article">
+          Request an Article
+        </Link>{" "}
         page to suggest a question, how-to guide, or product comparison
         you&apos;d like us to cover.
       </>

@@ -13,6 +13,7 @@ config.assets.directory = path.resolve(".open-next/assets");
 config.vars = {
   ...config.vars,
   DEPLOYMENT_ENV: process.env.WORKERS_TEST_ENV || "production",
+  NEXT_INC_CACHE_R2_PREFIX: `incremental-cache-${process.env.WORKERS_TEST_ENV || "production"}`,
   API_BASE_URL: "http://127.0.0.1:4100",
   API_USER: "e2e-website",
   API_KEY: "e2e-only-api-key-over-32-characters-long",
@@ -40,7 +41,8 @@ async function run(args) {
   });
   if (code) process.exit(code);
 }
-await run(["build", "--config", filename]);
+if (process.env.WORKERS_SKIP_BUILD !== "1")
+  await run(["build", "--config", filename]);
 await run([
   "preview",
   "--config",

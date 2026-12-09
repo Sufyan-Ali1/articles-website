@@ -10,16 +10,21 @@ import styles from "./header.module.css";
 
 export function Logo() {
   return (
-    <Link href="/" className="logo" aria-label="Ask and Explore home">
+    <Link
+      prefetch={false}
+      href="/"
+      className="logo"
+      aria-label="Ask and Explore home"
+    >
       <Brand />
     </Link>
   );
 }
 
 async function CategoryLinks() {
-  const categories = await getClassifications("categories")
-    .then((items) => items.filter((category) => category.is_active))
-    .catch(() => []);
+  const categories = await getClassifications("categories").then((items) =>
+    items.filter((category) => category.is_active),
+  );
   return categories.map((category) => (
     <NavLink key={category.id} href={`/category/${category.slug}`}>
       <span>{category.name}</span>
@@ -36,11 +41,21 @@ export function Header() {
         <Suspense
           fallback={
             <nav className="desktop-nav" aria-label="Main navigation">
-              <Link href="/">Home</Link>
-              <Link href="/articles">Articles</Link>
-              <Link href="/categories">Categories</Link>
-              <Link href="/tools">Tools</Link>
-              <Link href="/about">About</Link>
+              <Link prefetch={false} href="/">
+                Home
+              </Link>
+              <Link prefetch={false} href="/articles">
+                Articles
+              </Link>
+              <Link prefetch={false} href="/categories">
+                Categories
+              </Link>
+              <Link prefetch={false} href="/tools">
+                Tools
+              </Link>
+              <Link prefetch={false} href="/about">
+                About
+              </Link>
             </nav>
           }
         >
@@ -58,6 +73,7 @@ export function Header() {
         <div className="header-actions">
           <HeaderSearch />
           <Link
+            prefetch={false}
             href="/request-article"
             className={styles.requestTopic}
             aria-label="Request a Topic"

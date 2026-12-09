@@ -15,6 +15,7 @@
   "vars": {
     "DEPLOYMENT_PLATFORM": "cloudflare",
     "DEPLOYMENT_ENV": "production",
+    "NEXT_INC_CACHE_R2_PREFIX": "incremental-cache-production",
     "SITE_URL": "https://askandexplore.com",
     "CLARITY_PROJECT_ID": "zpqb2bo6f9",
   },
@@ -38,5 +39,43 @@
       "simple": { "limit": 5, "period": 60 },
     },
   ],
+  "env": {
+    "preview": {
+      "name": "articles-website-preview",
+      "vars": {
+        "DEPLOYMENT_PLATFORM": "cloudflare",
+        "DEPLOYMENT_ENV": "preview",
+        "NEXT_INC_CACHE_R2_PREFIX": "incremental-cache-preview",
+        "SITE_URL": "https://askandexplore.com",
+        "CLARITY_PROJECT_ID": "zpqb2bo6f9",
+      },
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "articles-website-preview",
+        },
+      ],
+      "r2_buckets": [
+        {
+          "binding": "NEXT_INC_CACHE_R2_BUCKET",
+          "bucket_name": "ask-explore-preview-cache",
+        },
+      ],
+      "d1_databases": [
+        {
+          "binding": "NEXT_TAG_CACHE_D1",
+          "database_name": "ask-explore-preview-tags",
+          "database_id": "8db1612f-f9fb-4378-8a7c-fa30150d1e46",
+        },
+      ],
+      "ratelimits": [
+        {
+          "name": "PUBLIC_FORM_RATE_LIMITER",
+          "namespace_id": "48732002",
+          "simple": { "limit": 5, "period": 60 },
+        },
+      ],
+    },
+  },
   "observability": { "enabled": true },
 }

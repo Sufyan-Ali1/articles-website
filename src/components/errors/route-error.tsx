@@ -29,17 +29,25 @@ export function RouteError({ onRetry }: { onRetry: () => void }) {
               <RefreshCw size={17} aria-hidden="true" />
               Try again
             </button>
-            <Link href="/articles" className={styles.secondary}>
+            <Link
+              prefetch={false}
+              href="/articles"
+              className={styles.secondary}
+            >
               Explore articles
               <ArrowUpRight size={18} aria-hidden="true" />
             </Link>
           </div>
-          <Link href="/" className={styles.homeLink}>
+          <Link prefetch={false} href="/" className={styles.homeLink}>
             <House size={15} aria-hidden="true" />
             Back to homepage
           </Link>
           <p className={styles.help}>
-            Still having trouble? <Link href="/contact">Get in touch</Link>.
+            Still having trouble?{" "}
+            <Link prefetch={false} href="/contact">
+              Get in touch
+            </Link>
+            .
           </p>
         </section>
       </div>

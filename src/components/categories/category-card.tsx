@@ -27,6 +27,7 @@ export function CategoryCard({
   return (
     <article className={styles.card} data-category-card={category.slug}>
       <Link
+        prefetch={false}
         href={href}
         tabIndex={-1}
         aria-label={`Explore ${category.name}`}
@@ -47,7 +48,9 @@ export function CategoryCard({
       </span>
       <div className={styles.copy}>
         <h2>
-          <Link href={href}>{category.name}</Link>
+          <Link prefetch={false} href={href}>
+            {category.name}
+          </Link>
         </h2>
         <p className={styles.description}>
           {category.description || presentation.description}
@@ -58,7 +61,11 @@ export function CategoryCard({
             aria-label={`${category.name} subcategories`}
           >
             {subcategories.map((child) => (
-              <Link key={child.id} href={`/category/${child.slug}`}>
+              <Link
+                prefetch={false}
+                key={child.id}
+                href={`/category/${child.slug}`}
+              >
                 {child.name}
                 <ArrowUpRight size={13} aria-hidden="true" />
               </Link>
@@ -73,6 +80,7 @@ export function CategoryCard({
               : `${articleCount.toLocaleString("en")} ${articleCount === 1 ? "article" : "articles"}`}
           </span>
           <Link
+            prefetch={false}
             className={styles.exploreLink}
             href={href}
             aria-label={`Explore ${category.name} articles`}

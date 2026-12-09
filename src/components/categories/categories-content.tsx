@@ -28,7 +28,10 @@ export function CategoriesState({
           ? "Please try again shortly, or explore the articles already published."
           : "Our category directory will grow with the publication. Tell us what you’d like to explore next."}
       </p>
-      <Link href={unavailable ? "/articles" : "/request-article"}>
+      <Link
+        prefetch={false}
+        href={unavailable ? "/articles" : "/request-article"}
+      >
         {unavailable ? "Explore articles" : "Suggest a topic"}{" "}
         <ArrowRight size={16} aria-hidden="true" />
       </Link>

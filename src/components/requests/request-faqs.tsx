@@ -8,9 +8,11 @@ const faqs = [
       <>
         You can suggest a practical guide, explanation, buying guide, or
         comparison related to the{" "}
-        <Link href="/categories">topics we cover</Link>. If we&apos;ve already
-        published something similar, you can tell us what you&apos;d like
-        explained in more detail.
+        <Link prefetch={false} href="/categories">
+          topics we cover
+        </Link>
+        . If we&apos;ve already published something similar, you can tell us
+        what you&apos;d like explained in more detail.
       </>
     ),
   },

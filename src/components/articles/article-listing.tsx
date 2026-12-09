@@ -115,6 +115,7 @@ export async function ArticleListing({
         <nav className="active-filters" aria-label="Active filters">
           {active.map(({ key, label }) => (
             <Link
+              prefetch={false}
               key={key}
               href={filterUrl(
                 path,
@@ -149,6 +150,7 @@ export async function ArticleListing({
             </div>
             <nav className="view-switch" aria-label="Article layout">
               <Link
+                prefetch={false}
                 href={filterUrl(path, navigationFilters, undefined, "grid")}
                 aria-label="Grid view"
                 aria-current={view === "grid" ? "true" : undefined}
@@ -156,6 +158,7 @@ export async function ArticleListing({
                 <LayoutGrid size={17} />
               </Link>
               <Link
+                prefetch={false}
                 href={filterUrl(path, navigationFilters, undefined, "list")}
                 aria-label="List view"
                 aria-current={view === "list" ? "true" : undefined}
@@ -210,7 +213,11 @@ export async function ArticleListing({
               <h2>Follow the subject.</h2>
               <div className="category-children">
                 {representedCategories.map((c) => (
-                  <Link href={`/category/${c.slug}`} key={c.id}>
+                  <Link
+                    prefetch={false}
+                    href={`/category/${c.slug}`}
+                    key={c.id}
+                  >
                     {c.name}
                     <ArrowUpRight size={15} />
                   </Link>
@@ -228,6 +235,7 @@ export async function ArticleListing({
               .slice(0, 6)
               .map((c) => (
                 <Link
+                  prefetch={false}
                   key={c.id}
                   href={filterUrl("/articles", { category: c.slug })}
                 >

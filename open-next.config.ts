@@ -1,11 +1,13 @@
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";
-import r2IncrementalCache from "@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache";
-import d1NextTagCache from "@opennextjs/cloudflare/overrides/tag-cache/d1-next-tag-cache";
+import boundedIncrementalCache from "./src/lib/api/incremental-cache";
+import memoryQueue from "@opennextjs/cloudflare/overrides/queue/memory-queue";
+import d1NextTagCache from "./src/lib/api/tag-cache";
 
-// HTML is SSR; only public data uses R2 and D1-backed tag invalidation.
-// No regional cache layer or cache interception to complicate invalidation.
+// Interception runs after proxy checks and only serves SSG/ISR routes.
+// Keep D1 checks on every hit; no regional/CDN cache that could miss a webhook.
 export default defineCloudflareConfig({
-  incrementalCache: r2IncrementalCache,
+  incrementalCache: boundedIncrementalCache,
+  queue: memoryQueue,
   tagCache: d1NextTagCache,
-  enableCacheInterception: false,
+  enableCacheInterception: true,
 });

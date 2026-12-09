@@ -112,17 +112,22 @@ export const termsPage: LegalPageConfig = {
           <p>
             External links are provided for context or convenience. Linked
             websites have their own terms, availability, and privacy practices.
-            Read our <Link href="/disclaimer">disclosures</Link> for information
-            about commercial links.
+            Read our{" "}
+            <Link prefetch={false} href="/disclaimer">
+              disclosures
+            </Link>{" "}
+            for information about commercial links.
           </p>
           <p>
             Purchases or other dealings with advertisers and external sellers
             are subject to their own terms. Check the seller, price, return
             policy, and suitability before providing information or paying. Our{" "}
-            <Link href="/privacy">Privacy Policy</Link> explains advertising
-            cookies and available privacy choices. Using the website does not by
-            itself give consent to optional advertising cookies or waive your
-            applicable privacy or consumer rights.
+            <Link prefetch={false} href="/privacy">
+              Privacy Policy
+            </Link>{" "}
+            explains advertising cookies and available privacy choices. Using
+            the website does not by itself give consent to optional advertising
+            cookies or waive your applicable privacy or consumer rights.
           </p>
         </>
       ),
@@ -134,9 +139,11 @@ export const termsPage: LegalPageConfig = {
         <>
           <p>
             Available contact methods are listed on the{" "}
-            <Link href="/contact">Contact page</Link>. These terms may be
-            updated as the publication changes. Nothing here is intended to
-            exclude rights that cannot lawfully be excluded.
+            <Link prefetch={false} href="/contact">
+              Contact page
+            </Link>
+            . These terms may be updated as the publication changes. Nothing
+            here is intended to exclude rights that cannot lawfully be excluded.
           </p>
         </>
       ),

@@ -99,7 +99,7 @@ Forms use FastAPI, not Netlify Forms. There is no `CONTACT_FORM_ENABLED` setting
 - The sitemap contains standard pages, published articles and nonempty active categories. It excludes tags, empty categories, searches, filters and private routes.
 - Invalid archive pages and confirmed missing articles/categories receive 404 checks before streaming. Temporary backend errors must not be treated as deleted content.
 - Approved images use responsive WebP sizes. Hero space is reserved; body images load lazily. Editorial image frames show the complete 16:9 image. Body images keep their own shape.
-- Public HTML is rendered per request. Validated article, list, classification and sitemap data use the persistent data cache: fresh for 60 seconds, stale during refresh up to 300 seconds, then a blocking upstream read or an error. Missing articles and errors are not cached. Search is uncached.
+- Public pages and articles use 60-second ISR. Unfiltered article/category archives rewrite internally to the same UI with fixed filters so their HTML can also use ISR. Query-dependent archives, search, and the host-aware sitemap stay dynamic. Cloudflare serves HTML directly from bounded R2 entries and checks D1 invalidations on hits. See [Worker performance and deployment verification](docs/worker-performance.md).
 - Publish/update/unpublish webhooks clear affected caches and current/old article paths. Already open browser pages do not automatically remove withdrawn content. The backend has no durable webhook retry queue.
 
 Configure the backend webhook with `NEXTJS_REVALIDATION_ENABLED=true`, `NEXTJS_REVALIDATION_URL=https://askandexplore.com/api/revalidate` and the matching secret. It sends a bearer-authenticated JSON event with `event`, `entity_id`, optional `article_id`, `slugs` and `tags`.
@@ -125,7 +125,7 @@ To rebuild brand icons, run `node scripts/generate-brand-assets.mjs`. An optiona
 In Cloudflare's repository build settings use:
 
 - **Build command:** `npm run cf:build`
-- **Deploy command:** `npx wrangler deploy`
+- **Deploy command:** `npx opennextjs-cloudflare deploy`
 - **Root directory:** the directory containing this `package.json`.
 
 `npm run build` is the Netlify/Node build. It does not create the compiled
@@ -137,7 +137,7 @@ Before remote deployment, replace the placeholder D1 ID and confirm the Worker
 name, self-reference service and R2 bucket in `wrangler.jsonc`. These resources
 have not been provisioned by this migration. R2 has a free allowance but can
 incur charges: approve resources/billing before creating them. No Cloudflare
-Images service or Durable Object queue is required by this SSR/data-cache setup.
+Images service or Durable Object queue is required; the existing self-reference service handles ISR regeneration with per-isolate deduplication.
 Publication-owned responsive images reuse the existing Cloudinary provider;
 other images are delivered directly on Cloudflare. Netlify optimization is unchanged.
 
@@ -146,10 +146,16 @@ Set `API_BASE_URL`, `API_USER`, `API_KEY`, `NEXTJS_REVALIDATION_SECRET`, and opt
 Never put secrets in Wrangler `vars`. Keep the `fetch_redirect_error` flag:
 the application deliberately rejects upstream redirects to protect credentials.
 
-The checked-in deployment defaults to **preview/noindex**. For the final production
-release, set `DEPLOYMENT_ENV=production` in both build settings and Worker vars,
-retain the existing canonical `SITE_URL`, and use isolated production cache resources.
-Do not migrate DNS until deployed-Worker SEO, publishing and security tests pass.
+The default Wrangler environment is **production**, matching the existing Worker vars.
+For preview, build and deploy with `--env preview`; the named preview Worker denies
+indexing and retains production canonicals. The build wrapper reads the selected
+Wrangler identity and rejects contradictory `DEPLOYMENT_ENV` settings. Production
+and preview use distinct R2 prefixes, D1 tag namespaces and self-reference services,
+even though the checked-in resource bindings share the existing R2 bucket and D1
+DB. Resource names containing “preview” do not determine the environment. Configure
+separate preview secrets and point backend webhooks at each environment that must
+receive updates. Do not migrate DNS until deployed-Worker SEO, publishing and
+security tests pass.
 
 Run `npm run test:workers` for isolated local workerd integration tests. It uses
 only test credentials and local R2/D1. The suite includes a real 60-second refresh

@@ -6,12 +6,14 @@ export function QRToolHero() {
   return (
     <>
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <Link href="/">
+        <Link prefetch={false} href="/">
           <House size={15} aria-hidden="true" />
           Home
         </Link>
         <span aria-hidden="true">/</span>
-        <Link href="/tools">Tools</Link>
+        <Link prefetch={false} href="/tools">
+          Tools
+        </Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">QR Code Generator</span>
       </nav>

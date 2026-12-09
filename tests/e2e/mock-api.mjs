@@ -155,6 +155,7 @@ let hidden = new Set();
 const titles = new Map();
 let outage = false;
 let detailReads = 0;
+const apiReads = {};
 const colors = [
   ["#d4dfcf", "#355242", "#8ea993"],
   ["#e2d9ca", "#3f5056", "#c5a97c"],
@@ -206,7 +207,7 @@ createServer(async (req, res) => {
       outage = false;
       detailReads = 0;
     }
-    return json(200, { detailReads });
+    return json(200, { detailReads, apiReads });
   }
   if (url.pathname === "/health") return json(200, { data: { status: "ok" } });
   if (url.pathname.startsWith("/media/")) {
@@ -218,6 +219,9 @@ createServer(async (req, res) => {
       illustration(Number(url.pathname.split("/").at(-1).split(".")[0])),
     );
   }
+  if (url.pathname.startsWith("/api/v1/"))
+    apiReads[url.pathname + url.search] =
+      (apiReads[url.pathname + url.search] || 0) + 1;
   if (outage || url.searchParams.get("search") === "simulate-outage")
     return error(503);
   if (url.pathname === "/api/v1/contact-messages" && req.method === "POST") {

@@ -108,7 +108,9 @@ export function ClarityConsent({ projectId }: { projectId: string }) {
             analytics choice. To decline analytics cookies, leave Analytics off
             and save your preferences. Advertising preferences are managed
             separately by Google AdSense.{" "}
-            <Link href="/privacy">Privacy policy</Link>
+            <Link prefetch={false} href="/privacy">
+              Privacy policy
+            </Link>
           </p>
           {open && (
             <div className={styles.preferences}>

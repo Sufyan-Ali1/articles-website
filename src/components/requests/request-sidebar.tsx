@@ -56,7 +56,7 @@ export function RequestSidebar() {
             </li>
           </ul>
         </div>
-        <Link href="/articles">
+        <Link prefetch={false} href="/articles">
           Explore existing articles
           <ArrowUpRight size={14} aria-hidden="true" />
         </Link>

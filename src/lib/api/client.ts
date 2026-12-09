@@ -128,11 +128,29 @@ async function fetchArticles(filters: ArticleFilters = {}) {
     articlePageSchema,
   );
 }
-export async function getArticles(filters: ArticleFilters = {}) {
-  const normalized = { ...filters };
-  delete normalized.topics;
-  return publicData(["articles", query(normalized)], ["articles"], () =>
+const readArticles = cache(async (key: string) => {
+  const normalized: ArticleFilters = JSON.parse(key);
+  return publicData(["articles", key], ["articles"], () =>
     fetchArticles(normalized),
+  );
+});
+export async function getArticles(filters: ArticleFilters = {}) {
+  const normalized = {
+    page: 1,
+    page_size: 12,
+    sort: "-published_at",
+    ...filters,
+  };
+  delete normalized.topics;
+  // Stable primitive arguments deduplicate R2 reads, not just backend fetches.
+  return readArticles(
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(normalized)
+          .filter(([, value]) => value !== undefined)
+          .sort(([a], [b]) => a.localeCompare(b)),
+      ),
+    ),
   );
 }
 export const searchArticles = fetchArticles;
@@ -160,23 +178,25 @@ export const getArticle = cache(async (slug: string) => {
   if (!article) throw new ApiError(404, "not_found", "Article not found.");
   return article;
 });
-async function getCachedClassification(collection: Collection, slug: string) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 180)
-    throw new ApiError(404, "not_found", "Page not found.");
-  return publicData([collection, slug], [collection], async () => {
-    const schema =
-      collection === "categories"
-        ? CategoryResponseSchema
-        : ClassificationResponseSchema;
-    const result = await request(
-      `${collection}/${encodeURIComponent(slug)}`,
-      z.object({ data: schema }),
-    );
-    if (!result.data.is_active)
+const getCachedClassification = cache(
+  async (collection: Collection, slug: string) => {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 180)
       throw new ApiError(404, "not_found", "Page not found.");
-    return result.data;
-  });
-}
+    return publicData([collection, slug], [collection], async () => {
+      const schema =
+        collection === "categories"
+          ? CategoryResponseSchema
+          : ClassificationResponseSchema;
+      const result = await request(
+        `${collection}/${encodeURIComponent(slug)}`,
+        z.object({ data: schema }),
+      );
+      if (!result.data.is_active)
+        throw new ApiError(404, "not_found", "Page not found.");
+      return result.data;
+    });
+  },
+);
 export async function getClassification(collection: Collection, slug: string) {
   const result = await getCachedClassification(collection, slug);
   if (!result) throw new ApiError(404, "not_found", "Page not found.");
@@ -191,6 +211,9 @@ export async function getClassifications(
 export async function getClassifications(
   collection: Collection,
 ): Promise<(CategoryResponse | ClassificationResponse)[]> {
+  return readClassifications(collection);
+}
+const readClassifications = cache(async (collection: Collection) => {
   const schema =
     collection === "categories"
       ? CategoryResponseSchema
@@ -203,7 +226,7 @@ export async function getClassifications(
       ),
     ),
   );
-}
+});
 export async function collectPages<T>(
   loader: (page: number) => Promise<Page<T>>,
 ) {

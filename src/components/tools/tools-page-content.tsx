@@ -79,7 +79,7 @@ export function ToolsPageContent() {
             answer: (
               <p>
                 The{" "}
-                <Link href="/tools/qr-code-generator">
+                <Link prefetch={false} href="/tools/qr-code-generator">
                   free QR code generator
                 </Link>{" "}
                 is currently available. It supports websites, text, Wi-Fi,
@@ -114,7 +114,9 @@ export function ToolsPageContent() {
               <p>
                 Yes. You can link to a menu, booking page, portfolio, or
                 business website. The{" "}
-                <Link href="/tools/qr-code-generator">QR code generator</Link>{" "}
+                <Link prefetch={false} href="/tools/qr-code-generator">
+                  QR code generator
+                </Link>{" "}
                 includes customization, download options, and scanning tips.
                 Test the finished code at its intended size before printing in
                 bulk.

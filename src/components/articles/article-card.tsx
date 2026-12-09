@@ -22,12 +22,17 @@ export function ArticleLabels({ article }: { article: ArticleSummary }) {
   return (
     <div className="article-labels">
       {category && (
-        <Link href={`/category/${category.slug}`} className="category-label">
+        <Link
+          prefetch={false}
+          href={`/category/${category.slug}`}
+          className="category-label"
+        >
           {category.name}
         </Link>
       )}
       {article.article_type?.is_active && (
         <Link
+          prefetch={false}
           className="type-label"
           href={`/articles?article_type=${article.article_type.slug}`}
         >

@@ -18,11 +18,11 @@ export function NotFoundHero() {
             article library or return to the homepage to choose your next read.
           </p>
           <div className={styles.actions}>
-            <Link href="/" className={styles.primary}>
+            <Link prefetch={false} href="/" className={styles.primary}>
               <House size={23} strokeWidth={1.7} aria-hidden="true" />
               Go to Homepage
             </Link>
-            <Link href="/search" className={styles.secondary}>
+            <Link prefetch={false} href="/search" className={styles.secondary}>
               <Search size={23} strokeWidth={1.8} aria-hidden="true" />
               Search Articles
             </Link>

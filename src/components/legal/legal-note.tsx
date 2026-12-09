@@ -33,7 +33,7 @@ export function LegalNote({
         <span>{description}</span>
       </div>
       {link && (
-        <Link href={link.href}>
+        <Link prefetch={false} href={link.href}>
           {link.label}
           <ArrowUpRight size={15} aria-hidden="true" />
         </Link>

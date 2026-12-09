@@ -19,7 +19,7 @@ export function EmptyState({
       <h2>{title}</h2>
       <p>{description}</p>
       <Button asChild variant="outline">
-        <Link href={search ? "/articles" : "/request-article"}>
+        <Link prefetch={false} href={search ? "/articles" : "/request-article"}>
           {search ? "Explore all articles" : "Suggest a topic"}
           <ArrowRight size={16} />
         </Link>
@@ -124,7 +124,7 @@ export function Breadcrumbs({
     <nav aria-label="Breadcrumb" className="breadcrumbs">
       <ol>
         <li>
-          <Link href="/">
+          <Link prefetch={false} href="/">
             {homeIcon && <Home size={13} aria-hidden="true" />}Home
           </Link>
         </li>
@@ -132,7 +132,9 @@ export function Breadcrumbs({
           <li key={i}>
             <span aria-hidden="true">/</span>
             {item.href ? (
-              <Link href={item.href}>{item.label}</Link>
+              <Link prefetch={false} href={item.href}>
+                {item.label}
+              </Link>
             ) : (
               <span aria-current="page">{item.label}</span>
             )}
