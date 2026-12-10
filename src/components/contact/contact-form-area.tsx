@@ -1,27 +1,10 @@
-import { connection } from "next/server";
-import { ContactForm } from "@/components/shared/contact-form";
-import { contactPrefill } from "@/lib/utils/contact-schema";
-import type { SearchParams } from "@/lib/utils/filters";
+import { ContactQueryForm } from "./contact-query-form";
 import { formsApiUrl, site } from "@/lib/config";
 import styles from "./contact.module.css";
 
-export async function ContactFormArea({
-  searchParams,
-  email,
-}: {
-  searchParams: Promise<SearchParams>;
-  email: string;
-}) {
-  await connection();
-  const prefill = contactPrefill(await searchParams, site.url);
+export function ContactFormArea({ email }: { email: string }) {
   return (
-    <ContactForm
-      key={JSON.stringify(prefill)}
-      apiUrl={formsApiUrl}
-      initialReason={prefill.reason}
-      articleUrl={prefill.articleUrl}
-      email={email}
-    />
+    <ContactQueryForm apiUrl={formsApiUrl} siteUrl={site.url} email={email} />
   );
 }
 

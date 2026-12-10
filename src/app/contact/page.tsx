@@ -7,7 +7,6 @@ import {
 import { ContactDetails } from "@/components/contact/contact-details";
 import { ContactFaqs } from "@/components/contact/contact-faqs";
 import { ContactNewsletter } from "@/components/contact/contact-newsletter";
-import type { SearchParams } from "@/lib/utils/filters";
 import { site } from "@/lib/config";
 import { metadata, safeJsonLd } from "@/lib/seo/metadata";
 import { contactStructuredData } from "@/lib/seo/contact";
@@ -17,11 +16,7 @@ import styles from "@/components/contact/contact.module.css";
 export const generateMetadata = () =>
   metadata(pageSeo.contact.title, pageSeo.contact.description, "/contact");
 
-export default function Contact({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
+export default function Contact() {
   const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(site.email) ? site.email : "";
   return (
     <div className={styles.page} data-contact-page>
@@ -35,7 +30,7 @@ export default function Contact({
       <div className={styles.shell}>
         <div className={styles.layout}>
           <Suspense fallback={<ContactFormSkeleton />}>
-            <ContactFormArea searchParams={searchParams} email={email} />
+            <ContactFormArea email={email} />
           </Suspense>
           <ContactDetails />
         </div>

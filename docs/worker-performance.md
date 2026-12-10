@@ -210,3 +210,68 @@ a browser still fails, retain its exact network error code and match the timesta
 and request path to those logs; HTTP 200 probes do not exclude intermittent DNS,
 connection, resource-limit or runtime failures. Do not infer these causes solely
 from a successful deployment log. No live deployment was performed by this fix.
+
+## Follow-up: bot traffic and CPU-limit notifications
+
+A Cloudflare CPU-limit notification confirms resource failures, but does not map
+an individual Chrome QUIC error to a Worker invocation. Match the failing URL,
+timestamp and Ray ID to the invocation outcome (`exceededCpu`), CPU duration and
+deployed version. Separate visitor GET requests from self-reference HEAD
+regeneration requests. A high bot percentage is not the proportion of CPU spent
+on bots; verified search crawlers and inexpensive static requests can dominate
+request counts. Live samples already showed filtered archive CPU of 90–323 ms,
+above the Free plan's 10 ms budget, even without a demonstrated attack.
+
+Two additional avoidable costs were found in code:
+
+- Empty archive filter fields, `page=1` and the default sort previously bypassed
+  cached HTML. The proxy now rewrites these exact defaults to the existing ISR
+  target, removing default fields (including `view=grid`) and preserving the Next
+  RSC marker. Real filters, topics, list view and unknown parameters remain dynamic. The
+  category publication check still runs before the rewrite.
+- Topic-only browsing previously fetched all candidate pages through uncached
+  search. It now uses the public article cache and existing article-tag
+  invalidation. Free-text searches remain uncached. Filtering and pagination
+  results are unchanged; the catalog scan itself remains a potential CPU cost.
+
+For deployment investigation, open Workers & Pages → articles-website → Logs,
+filter invocation outcomes for CPU exhaustion, and inspect the highest-CPU URLs
+and methods. Compare with the zone's Security Analytics by path, verified bot
+classification and client IP. Do not share authenticated query strings or headers.
+Use the current deployed version and a short matching time window, since the daily
+email includes older deployments. If retained logs are unavailable, run a live
+tail while reproducing the affected navigation.
+
+Mitigate abusive traffic before Worker execution using a narrowly scoped zone
+rate-limiting rule for expensive public archive/search paths, excluding verified
+bots. Choose its threshold from observed request rates and test shared-IP visitors;
+leave publication webhooks, forms, analytics and assets outside its scope. Free
+zone plans have one rate-limiting rule and fewer matching fields. Do not rely on
+User-Agent strings to authenticate search bots. Global Bot Fight Mode cannot be
+skipped by custom WAF rules and can challenge API clients, so it needs separate
+compatibility testing. These edge changes have not been applied by this patch.
+
+Neither these code fixes nor bot mitigation establishes that cold rendering or
+regeneration fits within 10 ms. Re-measure warm/miss/stale/filter CPU after deploying
+with `npm run cf:build` and `npx opennextjs-cloudflare deploy --env=""`, then compare
+CPU-exhaustion counts. A further rendering or cache-serving change is required if
+legitimate requests still exceed the limit; increasing the plan is not this fix.
+
+The supplied failed invocations on version
+`fe29795f-1186-4b75-a838-4e550f36f38d` confirm visitor GET CPU exhaustion on
+`/search?article_type=comparison`, `/articles?tag=notebooklm`,
+`/category/travel?view=grid` and contact correction links. CPU durations around
+10 ms on terminated invocations are censored at the limit, not the CPU needed
+to finish. Wall times of 11–435 ms do not establish slow upstream responses.
+These records contain no bot classification and do not prove the QUIC failure's
+cause. Repeated error rows with the same request ID represent one invocation.
+
+Contact's form area explicitly called `connection()` and awaited server query
+parameters just to prefill a correction subject/article. It now prerenders the
+generic form and page. A small browser query observer inside Suspense validates
+and applies the same prefill rules after hydration, including client navigation.
+Query-specific form values are not stored in cached HTML; submissions, captcha,
+rate limits and backend validation retain their existing paths. The new Worker
+browser regression verifies cached contact HTML, correction prefill and rejection
+of an external article URL. This removes request-time contact rendering, but
+does not establish that every HTML cache lookup is below 10 ms in production.

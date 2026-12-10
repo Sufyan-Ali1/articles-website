@@ -8,8 +8,11 @@ import type { ArticleFilters, ArticleSummary, Page } from "@/types/api";
 const readArchive = cache(async (key: string) => {
   const filters: ArticleFilters = JSON.parse(key);
   if (filters.topics?.length && !filters.topics.includes("all")) {
+    // Topic-only browsing uses public catalog pages and their normal tag
+    // invalidation. Free-text searches stay request-scoped and uncached.
+    const readCandidates = filters.search ? searchArticles : getArticles;
     const candidates = await collectPages((page) =>
-      searchArticles({ ...filters, page, page_size: 100 }),
+      readCandidates({ ...filters, page, page_size: 100 }),
     );
     const matches = candidates.filter((article) =>
       matchesSearchTopics(article, filters.topics!),

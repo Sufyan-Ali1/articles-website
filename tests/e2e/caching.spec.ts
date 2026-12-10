@@ -234,6 +234,19 @@ test("default archive HTML hits keep canonical URLs and filtered views stay dyna
       `href="${process.env.WORKERS_TEST === "1" ? "https://askandexplore.com" : "https://ask-explore.test"}${path}"`,
     );
     expect(html).not.toMatch(/rel="canonical" href="[^"]*cached-archive/);
+    const defaults = await request.get(
+      `${path}?search=&category=&article_type=&tag=&sort=-published_at&page=1&view=grid`,
+    );
+    expect(defaults.status()).toBe(200);
+    if (process.env.WORKERS_TEST === "1")
+      expect(defaults.headers()["x-opennext-cache"]).toBe("HIT");
+    const defaultHtml = await defaults.text();
+    expect(defaultHtml).not.toMatch(
+      /href="(?:https?:\/\/[^/]+)?\/cached-archive/,
+    );
+    expect(defaultHtml).toContain(
+      `rel="canonical" href="${process.env.WORKERS_TEST === "1" ? "https://askandexplore.com" : "https://ask-explore.test"}${path}"`,
+    );
     const filtered = await request.get(`${path}?sort=title`);
     expect(filtered.status()).toBe(200);
     expect(filtered.headers()["cache-control"]).toContain("no-store");

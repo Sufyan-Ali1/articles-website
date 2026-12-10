@@ -1,5 +1,33 @@
 import { test, expect } from "@playwright/test";
 
+test("cached contact HTML preserves browser correction prefill without storing query values", async ({
+  page,
+  request,
+}) => {
+  const article = "https://askandexplore.com/articles/electric-car-question";
+  const path = `/contact?reason=correction&article=${encodeURIComponent(article)}`;
+  await request.get(path);
+  const response = await request.get(path);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["x-opennext-cache"]).toBe("HIT");
+  const html = await response.text();
+  expect(html).toContain('id="contact-form"');
+  expect(html).not.toContain(`value="${article}"`);
+  await page.goto(path);
+  await expect(
+    page.getByRole("radio", { name: /Suggest a correction/ }),
+  ).toBeChecked();
+  await expect(page.getByRole("textbox", { name: /Article link/ })).toHaveValue(
+    article,
+  );
+  await page.goto(
+    "/contact?reason=correction&article=https://attacker.test/articles/story",
+  );
+  await expect(page.getByRole("textbox", { name: /Article link/ })).toHaveValue(
+    "",
+  );
+});
+
 test("Open Graph image renders in the deployed runtime", async ({
   request,
 }) => {

@@ -75,7 +75,25 @@ function cachePublicArchive(request: NextRequest, response: NextResponse) {
     !["GET", "HEAD"].includes(request.method)
   )
     return response;
-  if ([...request.nextUrl.searchParams.keys()].some((key) => key !== "_rsc"))
+  // Filter forms submit empty fields and explicit defaults. These still show
+  // the first unfiltered page; do not force SSR just because they have a query.
+  // Keep unknown parameters and layout/topic selections on the dynamic route.
+  const defaults: Record<string, string> = {
+    search: "",
+    category: "",
+    article_type: "",
+    tag: "",
+    page: "1",
+    sort: "-published_at",
+    view: "grid",
+  };
+  if (
+    [...request.nextUrl.searchParams].some(
+      ([key, value]) =>
+        key !== "_rsc" &&
+        (!Object.hasOwn(defaults, key) || value !== defaults[key]),
+    )
+  )
     return response;
   if (!/^\/(?:articles|category\/[^/]+)$/.test(request.nextUrl.pathname))
     return response;
@@ -84,6 +102,7 @@ function cachePublicArchive(request: NextRequest, response: NextResponse) {
   const target = new URL(request.url);
   target.host = request.headers.get("host") || target.host;
   target.pathname = `/cached-archive${request.nextUrl.pathname}`;
+  for (const key of Object.keys(defaults)) target.searchParams.delete(key);
   return NextResponse.rewrite(target);
 }
 

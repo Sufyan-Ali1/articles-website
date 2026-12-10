@@ -146,6 +146,41 @@ describe("proxy work boundaries", () => {
 });
 
 describe("public archive HTML rewrites", () => {
+  it("reuses default HTML for empty form fields and retains the RSC marker", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(Response.json({ data: { is_active: true } })),
+      ),
+    );
+    for (const path of ["/articles", "/category/technology"]) {
+      const response = await proxy(
+        new NextRequest(
+          `https://site.test${path}?search=&category=&article_type=&tag=&sort=-published_at&page=1&view=grid&_rsc=abc`,
+        ),
+      );
+      expect(response.headers.get("x-middleware-rewrite")).toBe(
+        `https://site.test/cached-archive${path}?_rsc=abc`,
+      );
+    }
+  });
+  it("does not share default HTML with selections or unknown query values", async () => {
+    for (const query of [
+      "search=private",
+      "tag=practical",
+      "topics=all",
+      "topics=technology",
+      "view=list",
+      "token=private",
+      "search=&search=story",
+      "sort=title",
+    ]) {
+      const response = await proxy(
+        new NextRequest(`https://site.test/articles?${query}`),
+      );
+      expect(response.headers.get("x-middleware-next"), query).toBe("1");
+    }
+  });
   it("caches default archives while keeping filters dynamic", async () => {
     vi.stubGlobal(
       "fetch",
